@@ -13,24 +13,6 @@ const vista = { x: 24, y: 24, escala: 1 };
 const arraste = { ativo: false, moveu: false, x: 0, y: 0, vistaX: 0, vistaY: 0, alvo: null };
 const INTERVALO_MS = 15000;
 
-const CORES = {
-  combate: "#d36b5a",
-  estudos: "#7ea0c9",
-  estudo: "#7ea0c9",
-  treinamento: "#7eae78",
-  treinamentos: "#7eae78",
-  maestria: "#d4b483",
-  maestrias: "#d4b483",
-};
-
-function corCategoria(categoria) {
-  const chave = String(categoria || "").toLowerCase();
-  for (const [nome, cor] of Object.entries(CORES)) {
-    if (chave.includes(nome)) return cor;
-  }
-  return "#b7a48c";
-}
-
 function texto(valor) {
   if (valor === null || valor === undefined || valor === "") return "—";
   return String(valor);
@@ -61,33 +43,6 @@ function mostrarAba(nome) {
   if (nome === "experiencias") desenharGrafo();
 }
 
-function camadas(experiencias, contribuicoes) {
-  const ids = experiencias.map((item) => item.id);
-  const saidas = new Map(ids.map((id) => [id, []]));
-  for (const link of contribuicoes) {
-    if (!saidas.has(link.origemId) || !saidas.has(link.destinoId)) continue;
-    if (link.origemId === link.destinoId) continue;
-    saidas.get(link.origemId).push(link.destinoId);
-  }
-  const ateFim = new Map();
-  const visitando = new Set();
-  function distancia(id) {
-    if (ateFim.has(id)) return ateFim.get(id);
-    if (visitando.has(id)) return 0;
-    visitando.add(id);
-    let melhor = 0;
-    for (const destino of saidas.get(id) || []) melhor = Math.max(melhor, 1 + distancia(destino));
-    visitando.delete(id);
-    ateFim.set(id, melhor);
-    return melhor;
-  }
-  let maior = 0;
-  for (const id of ids) maior = Math.max(maior, distancia(id));
-  const profundidade = new Map();
-  for (const id of ids) profundidade.set(id, maior - distancia(id));
-  return profundidade;
-}
-
 function desenharGrafo() {
   if (!dados) return;
   const experiencias = dados.experiencias || [];
@@ -104,15 +59,15 @@ function desenharGrafo() {
   grafoVazio.classList.add("oculto");
 
   const raio = 24;
-  const pos = posicionarPerto(experiencias, contribuicoes, raio);
+  const pos = posicionarEsfera(experiencias, contribuicoes);
   let maxX = 0;
   let maxY = 0;
   for (const ponto of pos.values()) {
     maxX = Math.max(maxX, ponto.x);
     maxY = Math.max(maxY, ponto.y);
   }
-  const width = Math.max(760, maxX + raio + 36);
-  const height = Math.max(460, maxY + raio + 36);
+  const width = Math.max(760, maxX + raio + 72);
+  const height = Math.max(460, maxY + raio + 72);
   grafo.setAttribute("viewBox", `0 0 ${width} ${height}`);
   grafo.setAttribute("width", String(width));
   grafo.setAttribute("height", String(height));
@@ -126,23 +81,34 @@ function desenharGrafo() {
     <marker id="seta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M 0 0 L 10 5 L 0 10 z" fill="#d4b483"></path>
     </marker>
-    ${gradienteMetal("combate", "#f0b090", "#a33b2c", "#5c1c16")}
-    ${gradienteMetal("estudos", "#e4eef8", "#6f93b8", "#2c4660")}
-    ${gradienteMetal("treino", "#d7efd2", "#5f9a58", "#234820")}
-    ${gradienteMetal("maestria", "#fff1c9", "#d4a24a", "#7a5418")}
-    ${gradienteMetal("outro", "#efe4d4", "#b7a48c", "#5c5144")}`;
+    ${gradienteMetal("distintivo", "#f7fbff", "#c5d0da", "#6d7c88")}
+    <filter id="aura-suave" x="-80%" y="-80%" width="260%" height="260%">
+      <feGaussianBlur stdDeviation="8"></feGaussianBlur>
+    </filter>
+    ${gradientesAssunto(experiencias)}`;
   grafo.appendChild(defs);
+
+  const auras = document.createElementNS(ns, "g");
+  auras.setAttribute("class", "aura-campo");
+  for (const exp of experiencias) {
+    const p = pos.get(exp.id);
+    if (!p) continue;
+    auras.appendChild(svgEl(ns, "circle", {
+      cx: String(p.x),
+      cy: String(p.y),
+      r: "58",
+      fill: `url(#aura-${idAura(corAura(exp))})`,
+      filter: "url(#aura-suave)",
+    }));
+  }
+  grafo.appendChild(auras);
 
   for (const link of contribuicoes) {
     const a = pos.get(link.origemId);
     const b = pos.get(link.destinoId);
     if (!a || !b) continue;
     const path = document.createElementNS(ns, "path");
-    const inicio = pontoNaBorda(a, b, raio + 2);
-    const fim = pontoNaBorda(b, a, raio + 4);
-    const mx = (inicio.x + fim.x) / 2;
-    const my = (inicio.y + fim.y) / 2;
-    path.setAttribute("d", `M ${inicio.x} ${inicio.y} Q ${mx} ${my}, ${fim.x} ${fim.y}`);
+    path.setAttribute("d", caminhoLigacao(a, b, pos, link.origemId, link.destinoId, raio));
     path.setAttribute("fill", "none");
     path.setAttribute("stroke", experienciaAtiva && (link.origemId === experienciaAtiva || link.destinoId === experienciaAtiva) ? "#f0d7a4" : "#6d5b45");
     path.setAttribute("stroke-width", experienciaAtiva && (link.origemId === experienciaAtiva || link.destinoId === experienciaAtiva) ? "2.4" : "1.4");
@@ -166,7 +132,7 @@ function desenharGrafo() {
   }
 
   if (!vistaPronta) {
-    vistaInicial();
+    enquadrar();
     vistaPronta = true;
   } else {
     aplicarVista();
@@ -203,152 +169,360 @@ function pontoNaBorda(de, para, raio) {
   return { x: de.x + (dx / dist) * raio, y: de.y + (dy / dist) * raio };
 }
 
-function posicionarPerto(experiencias, contribuicoes, raio) {
-  const profundidade = camadas(experiencias, contribuicoes);
+function idCor(cor) {
+  return String(cor || "").replace("#", "");
+}
+
+function misturar(a, b, t) {
+  const ler = (cor) => [1, 3, 5].map((i) => parseInt(cor.slice(i, i + 2), 16));
+  const pa = ler(a);
+  const pb = ler(b);
+  return `#${pa.map((v, i) => Math.round(v + (pb[i] - v) * t).toString(16).padStart(2, "0")).join("")}`;
+}
+
+function corAssunto(exp) {
+  const cores = {
+    fogo: "#ff7a2f",
+    piromante: "#ff8a3d",
+    "elemental-fogo": "#ff6a28",
+    "invocacao-elemental-fogo": "#ff6a28",
+    "fogo-verde": "#2f6b45",
+    "piromante-demonio": "#2f6b45",
+    "fogo-trevas": "#7a3ea8",
+    "piromante-trevas": "#7a3ea8",
+    gelo: "#9eecff",
+    criomante: "#9eecff",
+    "elemental-agua": "#3d8ec4",
+    "invocacao-elemental-agua": "#3d8ec4",
+    sangue: "#7a1424",
+    hemomante: "#7a1424",
+    folha: "#6fbf62",
+    druida: "#5eae58",
+    "metamorfose-druida": "#6fbf62",
+    vento: "#c5e7f2",
+    "elemental-ar": "#c5e7f2",
+    "invocacao-elemental-ar": "#c5e7f2",
+    raio: "#ffe08a",
+    "conjurador-trovao": "#ffe08a",
+    "elemental-trovao": "#f0d060",
+    "invocacao-elemental-trovao": "#f0d060",
+    pico: "#a6845a",
+    geomante: "#a6845a",
+    "elemental-terra": "#8d7354",
+    "invocacao-elemental-terra": "#8d7354",
+    golem: "#9a9084",
+    "invocacao-golem": "#9a9084",
+    caveira: "#cfc3a4",
+    necromante: "#cfc3a4",
+    "morto-vivo": "#8d9a68",
+    "invocacao-morto": "#8d9a68",
+    espectro: "#8eb7c9",
+    "invocacao-espectro": "#8eb7c9",
+    vampiro: "#8a2434",
+    "metamorfose-vampiro": "#8a2434",
+    demonio: "#a33b4c",
+    "invocacao-demonio": "#a33b4c",
+    besta: "#c9844a",
+    "invocacao-besta": "#c9844a",
+    fenix: "#ffb15a",
+    "flecha-fenix": "#ffb15a",
+    arco: "#e7c27a",
+    invocacao: "#c9a6ff",
+    invocador: "#c9a6ff",
+    "invocacao-elementais": "#e0c48a",
+    arcano: "#d7c4ff",
+    flutuacao: "#d7c4ff",
+    selo: "#c45a5a",
+    portal: "#b9a0ef",
+    metamorfose: "#d7c4a0",
+    goblin: "#7dba55",
+    barganha: "#f0d7a4",
+    adaga: "#e7c27a",
+    lanca: "#e7c27a",
+    "espada-uma": "#e7c27a",
+    "espada-duas": "#e7c27a",
+    elementalismo: "#e0c48a",
+  };
+  return cores[assuntoIcone(exp)] || "#d4b483";
+}
+
+function corAura(exp) {
+  return corAssunto(exp);
+}
+
+function idAura(cor) {
+  return idCor(cor);
+}
+
+function gradientesAssunto(experiencias) {
+  const cores = new Set(experiencias.map((exp) => corAssunto(exp)));
+  return [...cores].map((cor) => {
+    const id = idCor(cor);
+    const claro = misturar(cor, "#fff6e8", 0.42);
+    const escuro = misturar(cor, "#140e0a", 0.42);
+    return `
+    <radialGradient id="esfera-${id}" cx="35%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="${claro}"/>
+      <stop offset="55%" stop-color="${cor}"/>
+      <stop offset="100%" stop-color="${escuro}"/>
+    </radialGradient>
+    <linearGradient id="aro-${id}" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="${claro}"/>
+      <stop offset="45%" stop-color="${cor}"/>
+      <stop offset="100%" stop-color="${escuro}"/>
+    </linearGradient>
+    <radialGradient id="aura-${id}" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="${cor}" stop-opacity="0.72"/>
+      <stop offset="42%" stop-color="${cor}" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="${cor}" stop-opacity="0"/>
+    </radialGradient>`;
+  }).join("");
+}
+
+function familiaExperiencia(exp) {
+  const familias = {
+    fogo: "fogo",
+    piromante: "fogo",
+    "elemental-fogo": "fogo",
+    "invocacao-elemental-fogo": "fogo",
+    "fogo-verde": "demoniaca",
+    "piromante-demonio": "demoniaca",
+    demonio: "demonios",
+    "invocacao-demonio": "demonios",
+    "fogo-trevas": "trevas",
+    "piromante-trevas": "trevas",
+    fenix: "fenix",
+    "flecha-fenix": "fenix",
+    arco: "fenix",
+    invocacao: "invocacao",
+    invocador: "invocacao",
+    "invocacao-elementais": "invocacao",
+    besta: "bestas",
+    "invocacao-besta": "bestas",
+    folha: "druidismo",
+    druida: "druidismo",
+    "metamorfose-druida": "druidismo",
+    caveira: "necromancia",
+    necromante: "necromancia",
+    "morto-vivo": "mortos",
+    "invocacao-morto": "mortos",
+    espectro: "espectros",
+    "invocacao-espectro": "espectros",
+    golem: "golens",
+    "invocacao-golem": "golens",
+    pico: "terra",
+    geomante: "terra",
+    "elemental-terra": "terra",
+    "invocacao-elemental-terra": "terra",
+    gelo: "criomancia",
+    criomante: "criomancia",
+    "elemental-agua": "agua",
+    "invocacao-elemental-agua": "agua",
+    vento: "ar",
+    "elemental-ar": "ar",
+    "invocacao-elemental-ar": "ar",
+    raio: "trovao",
+    "conjurador-trovao": "trovao",
+    "elemental-trovao": "trovao",
+    "invocacao-elemental-trovao": "trovao",
+    elementalismo: "elementalismo",
+    sangue: "hemomancia",
+    hemomante: "hemomancia",
+    vampiro: "vampirismo",
+    "metamorfose-vampiro": "vampirismo",
+    arcano: "arcanismo",
+    flutuacao: "arcanismo",
+    selo: "arcanismo",
+    portal: "arcanismo",
+    metamorfose: "arcanismo",
+    goblin: "goblins",
+    barganha: "goblins",
+    adaga: "armas",
+    lanca: "armas",
+    "espada-uma": "armas",
+    "espada-duas": "armas",
+  };
+  return familias[assuntoIcone(exp)] || assuntoIcone(exp);
+}
+
+function raioFamilia(quantidade) {
+  if (quantidade <= 1) return 42;
+  if (quantidade <= 3) return 70;
+  if (quantidade <= 5) return 92;
+  return 118;
+}
+
+function posicionarEsfera(experiencias, contribuicoes) {
   const porId = new Map(experiencias.map((exp) => [exp.id, exp]));
+  const ordem = ["invocacao", "fogo", "fenix", "demoniaca", "demonios", "trevas", "bestas", "druidismo", "necromancia", "mortos", "espectros", "golens", "terra", "agua", "criomancia", "ar", "trovao", "elementalismo", "hemomancia", "vampirismo", "arcanismo", "goblins", "armas"];
+  const grupos = new Map();
+  for (const exp of experiencias) {
+    const familia = familiaExperiencia(exp);
+    if (!grupos.has(familia)) grupos.set(familia, []);
+    grupos.get(familia).push(exp.id);
+  }
+  const familias = ordem.filter((nome) => grupos.has(nome)).concat([...grupos.keys()].filter((nome) => !ordem.includes(nome)));
+  const grau = new Map(experiencias.map((exp) => [exp.id, 0]));
   const vizinhos = new Map(experiencias.map((exp) => [exp.id, []]));
   for (const link of contribuicoes) {
-    if (!vizinhos.has(link.origemId) || !vizinhos.has(link.destinoId)) continue;
+    if (!porId.has(link.origemId) || !porId.has(link.destinoId) || link.origemId === link.destinoId) continue;
+    grau.set(link.origemId, grau.get(link.origemId) + 1);
+    grau.set(link.destinoId, grau.get(link.destinoId) + 1);
     vizinhos.get(link.origemId).push(link.destinoId);
     vizinhos.get(link.destinoId).push(link.origemId);
   }
-  const colunas = new Map();
-  for (const exp of experiencias) {
-    const nivel = profundidade.get(exp.id) || 0;
-    if (!colunas.has(nivel)) colunas.set(nivel, []);
-    colunas.get(nivel).push(exp.id);
+
+  const discos = familias.map((nome, indice) => {
+    const quantidade = grupos.get(nome).length;
+    const angulo = -Math.PI / 2 + (indice / Math.max(familias.length, 1)) * Math.PI * 2;
+    const distancia = nome === "invocacao" ? 0 : 300;
+    return { nome, raio: raioFamilia(quantidade), x: Math.cos(angulo) * distancia, y: Math.sin(angulo) * distancia };
+  });
+  for (let passo = 0; passo < 600; passo += 1) {
+    for (let i = 0; i < discos.length; i += 1) {
+      for (let j = i + 1; j < discos.length; j += 1) {
+        const a = discos[i];
+        const b = discos[j];
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const dist = Math.hypot(dx, dy) || 0.01;
+        const minimo = a.raio + b.raio + 22;
+        if (dist >= minimo) continue;
+        const empurrao = ((minimo - dist) / dist) * 0.5;
+        if (a.nome === "invocacao") {
+          b.x += dx * empurrao * 2;
+          b.y += dy * empurrao * 2;
+        } else if (b.nome === "invocacao") {
+          a.x -= dx * empurrao * 2;
+          a.y -= dy * empurrao * 2;
+        } else {
+          a.x -= dx * empurrao;
+          a.y -= dy * empurrao;
+          b.x += dx * empurrao;
+          b.y += dy * empurrao;
+        }
+      }
+    }
+    for (const disco of discos) {
+      if (disco.nome === "invocacao") {
+        disco.x *= 0.9;
+        disco.y *= 0.9;
+        continue;
+      }
+      const raio = Math.hypot(disco.x, disco.y) || 1;
+      disco.x += (disco.x / raio) * (340 - raio) * 0.02;
+      disco.y += (disco.y / raio) * (340 - raio) * 0.02;
+    }
   }
-  const niveis = [...colunas.keys()].sort((a, b) => a - b);
-  const ordem = new Map();
-  for (const nivel of niveis) {
-    colunas.get(nivel).sort((a, b) => porId.get(a).nome.localeCompare(porId.get(b).nome, "pt-BR"));
-    colunas.get(nivel).forEach((id, index) => ordem.set(id, index));
-  }
-  const saidas = new Map(experiencias.map((exp) => [exp.id, []]));
-  for (const link of contribuicoes) {
-    if (saidas.has(link.origemId) && porId.has(link.destinoId)) saidas.get(link.origemId).push(link.destinoId);
-  }
-  const colW = 118;
-  const rowH = 92;
-  const pad = 48;
+
+  const centroFamilia = new Map(discos.map((disco) => [disco.nome, disco]));
+  const familiaDe = new Map(experiencias.map((exp) => [exp.id, familiaExperiencia(exp)]));
   const pos = new Map();
-  const pai = new Map(experiencias.map((exp) => [exp.id, exp.id]));
-  function raiz(id) {
-    while (pai.get(id) !== id) {
-      pai.set(id, pai.get(pai.get(id)));
-      id = pai.get(id);
+  for (const disco of discos) {
+    const membros = grupos.get(disco.nome).slice().sort((a, b) => (grau.get(b) - grau.get(a)) || porId.get(a).nome.localeCompare(porId.get(b).nome, "pt-BR"));
+    pos.set(membros[0], { x: disco.x, y: disco.y });
+    const resto = membros.slice(1);
+    const usados = [];
+    resto.forEach((id, indice) => {
+      let angulo = Math.atan2(disco.y, disco.x || 0.01) + Math.PI;
+      const alvos = (vizinhos.get(id) || [])
+        .map((viz) => familiaDe.get(viz))
+        .filter((nome) => nome && nome !== disco.nome)
+        .map((nome) => centroFamilia.get(nome))
+        .filter(Boolean);
+      if (alvos.length) {
+        const ax = alvos.reduce((soma, alvo) => soma + alvo.x, 0) / alvos.length;
+        const ay = alvos.reduce((soma, alvo) => soma + alvo.y, 0) / alvos.length;
+        angulo = Math.atan2(ay - disco.y, ax - disco.x);
+      } else {
+        angulo += (indice - (resto.length - 1) / 2) * 0.55;
+      }
+      let escolhido = angulo;
+      let tentativa = 0;
+      while (usados.some((usado) => Math.abs(Math.atan2(Math.sin(escolhido - usado), Math.cos(escolhido - usado))) < 0.42) && tentativa < 12) {
+        tentativa += 1;
+        escolhido = angulo + ((tentativa % 2 === 0) ? 1 : -1) * Math.ceil(tentativa / 2) * 0.42;
+      }
+      usados.push(escolhido);
+      const raio = Math.max(36, disco.raio - 8);
+      pos.set(id, { x: disco.x + Math.cos(escolhido) * raio, y: disco.y + Math.sin(escolhido) * raio });
+    });
+  }
+
+  const ids = experiencias.map((exp) => exp.id);
+  for (let volta = 0; volta < 50; volta += 1) {
+    for (let i = 0; i < ids.length; i += 1) {
+      for (let j = i + 1; j < ids.length; j += 1) {
+        const a = pos.get(ids[i]);
+        const b = pos.get(ids[j]);
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const dist = Math.hypot(dx, dy) || 0.01;
+        if (dist >= 66) continue;
+        const empurrao = ((66 - dist) / 2) / dist;
+        a.x -= dx * empurrao;
+        a.y -= dy * empurrao;
+        b.x += dx * empurrao;
+        b.y += dy * empurrao;
+      }
     }
-    return id;
   }
-  for (const link of contribuicoes) {
-    if (!pai.has(link.origemId) || !pai.has(link.destinoId)) continue;
-    pai.set(raiz(link.origemId), raiz(link.destinoId));
+
+  let menorX = Infinity;
+  let menorY = Infinity;
+  for (const ponto of pos.values()) {
+    menorX = Math.min(menorX, ponto.x);
+    menorY = Math.min(menorY, ponto.y);
   }
-  const grupos = new Map();
-  for (const exp of experiencias) {
-    const chave = raiz(exp.id);
-    if (!grupos.has(chave)) grupos.set(chave, []);
-    grupos.get(chave).push(exp.id);
-  }
-  let baseY = pad + raio;
-  for (const idsGrupo of grupos.values()) {
-    const locais = posicionarGrupo(idsGrupo, saidas, porId, profundidade, colW, rowH, pad, raio);
-    let altura = 0;
-    for (const [id, ponto] of locais) {
-      pos.set(id, { x: ponto.x, y: ponto.y + baseY - (pad + raio) });
-      altura = Math.max(altura, ponto.y);
-    }
-    baseY = altura + baseY - (pad + raio) + rowH;
+  const margem = 78;
+  for (const ponto of pos.values()) {
+    ponto.x += margem - menorX;
+    ponto.y += margem - menorY;
   }
   return pos;
 }
 
-function posicionarGrupo(idsGrupo, saidas, porId, profundidade, colW, rowH, pad, raio) {
-  const membros = new Set(idsGrupo);
-  const colunas = new Map();
-  for (const id of idsGrupo) {
-    const nivel = profundidade.get(id) || 0;
-    if (!colunas.has(nivel)) colunas.set(nivel, []);
-    colunas.get(nivel).push(id);
+function caminhoLigacao(a, b, pos, origemId, destinoId, raio) {
+  const ids = [...pos.keys()];
+  const meio = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const comprimento = Math.hypot(dx, dy) || 1;
+  const nx = -dy / comprimento;
+  const ny = dx / comprimento;
+  const candidatos = [meio];
+  for (const lado of [36, -36, 64, -64, 96, -96, 130, -130, 170, -170]) {
+    candidatos.push({ x: meio.x + nx * lado, y: meio.y + ny * lado });
   }
-  const niveis = [...colunas.keys()].sort((a, b) => a - b);
-  const pos = new Map();
-  const baseY = pad + raio;
-  const entradas = new Map(idsGrupo.map((id) => [id, []]));
-  for (const id of idsGrupo) {
-    for (const destino of saidas.get(id) || []) {
-      if (membros.has(destino)) entradas.get(destino).push(id);
-    }
+  for (const id of ids) {
+    if (id === origemId || id === destinoId) continue;
+    const ponto = pos.get(id);
+    if (Math.hypot(ponto.x - meio.x, ponto.y - meio.y) > comprimento * 0.55) continue;
+    candidatos.push({ x: ponto.x + nx * 52, y: ponto.y + ny * 52 });
+    candidatos.push({ x: ponto.x - nx * 52, y: ponto.y - ny * 52 });
   }
-  const encaixar = (y) => baseY + Math.round((y - baseY) / rowH) * rowH;
-  const colocarColuna = (ids, desejadoDe) => {
-    const ocupados = [];
-    const livre = (y) => ocupados.every((usado) => Math.abs(usado - y) >= rowH - 1);
-    const escolher = (alvo) => {
-      let y = encaixar(alvo);
-      if (livre(y)) return y;
-      let passo = 1;
-      while (!livre(y + passo * rowH) && (y - passo * rowH < baseY || !livre(y - passo * rowH))) passo += 1;
-      const abaixo = y + passo * rowH;
-      const acima = y - passo * rowH;
-      return acima >= baseY && livre(acima) ? acima : abaixo;
-    };
-    const pendentes = [];
-    for (const id of ids) {
-      const alvo = desejadoDe(id);
-      if (alvo == null) {
-        pendentes.push(id);
-        continue;
+  let melhor = meio;
+  let melhorFolga = -1;
+  for (const candidato of candidatos) {
+    let folga = Infinity;
+    for (let t = 0.08; t <= 0.92; t += 0.04) {
+      const u = 1 - t;
+      const x = u * u * a.x + 2 * u * t * candidato.x + t * t * b.x;
+      const y = u * u * a.y + 2 * u * t * candidato.y + t * t * b.y;
+      for (const id of ids) {
+        if (id === origemId || id === destinoId) continue;
+        const ponto = pos.get(id);
+        folga = Math.min(folga, Math.hypot(ponto.x - x, ponto.y - y));
       }
-      const y = encaixar(alvo);
-      if (!livre(y)) {
-        pendentes.push(id);
-        continue;
-      }
-      ocupados.push(y);
-      pos.set(id, { x: pad + niveis.indexOf(profundidade.get(id) || 0) * colW + raio, y });
     }
-    pendentes.sort((a, b) => {
-      const ya = desejadoDe(a);
-      const yb = desejadoDe(b);
-      if (ya == null && yb == null) return porId.get(a).nome.localeCompare(porId.get(b).nome, "pt-BR");
-      if (ya == null) return 1;
-      if (yb == null) return -1;
-      return ya - yb || porId.get(a).nome.localeCompare(porId.get(b).nome, "pt-BR");
-    });
-    let proxima = 0;
-    for (const id of pendentes) {
-      const alvo = desejadoDe(id);
-      const y = escolher(alvo == null ? baseY + proxima * rowH : alvo);
-      ocupados.push(y);
-      pos.set(id, { x: pad + niveis.indexOf(profundidade.get(id) || 0) * colW + raio, y });
-      if (alvo == null) proxima = Math.round((y - baseY) / rowH) + 1;
+    if (folga > melhorFolga) {
+      melhorFolga = folga;
+      melhor = candidato;
     }
-  };
-  for (const nivel of [...niveis].reverse()) {
-    const ids = colunas.get(nivel).slice();
-    colocarColuna(ids, (id) => {
-      const destinos = (saidas.get(id) || []).filter((viz) => membros.has(viz) && pos.has(viz));
-      if (!destinos.length) return null;
-      return destinos.reduce((soma, viz) => soma + pos.get(viz).y, 0) / destinos.length;
-    });
   }
-  const mediaVizinhos = (id) => {
-    const vizinhos = [...(saidas.get(id) || []), ...(entradas.get(id) || [])].filter((viz) => membros.has(viz) && pos.has(viz));
-    if (!vizinhos.length) return pos.get(id).y;
-    return vizinhos.reduce((soma, viz) => soma + pos.get(viz).y, 0) / vizinhos.length;
-  };
-  for (let volta = 0; volta < 3; volta += 1) {
-    for (const nivel of niveis) colocarColuna(colunas.get(nivel), mediaVizinhos);
-    for (const nivel of [...niveis].reverse()) colocarColuna(colunas.get(nivel), mediaVizinhos);
-  }
-  let menor = Infinity;
-  for (const ponto of pos.values()) menor = Math.min(menor, ponto.y);
-  if (Number.isFinite(menor) && menor !== baseY) {
-    const ajuste = baseY - menor;
-    for (const ponto of pos.values()) ponto.y += ajuste;
-  }
-  return pos;
+  const inicio = pontoNaBorda(a, melhor, raio + 2);
+  const fim = pontoNaBorda(b, melhor, raio + 5);
+  return `M ${inicio.x} ${inicio.y} Q ${melhor.x} ${melhor.y}, ${fim.x} ${fim.y}`;
 }
 
 function svgEl(ns, nome, attrs) {
@@ -672,20 +846,20 @@ function desenharAssunto(grupo, assunto, ns) {
 function desenharDistintivo(grupo, tipo, ns) {
   const badge = document.createElementNS(ns, "g");
   badge.setAttribute("transform", "translate(12, 12)");
-  badge.appendChild(svgEl(ns, "circle", { r: "8", fill: "#1b1612", stroke: "#f3eadc", "stroke-width": "1.2" }));
+  badge.appendChild(svgEl(ns, "circle", { r: "8", fill: "url(#esfera-distintivo)", stroke: "url(#aro-distintivo)", "stroke-width": "1.3" }));
   if (tipo === "combate") {
-    badge.appendChild(svgEl(ns, "path", { fill: "#f3c2ae", d: "M-4.6 2.4 L2.2 -4.4 L3.6 -3.2 L-3.2 3.6 Z" }));
-    badge.appendChild(svgEl(ns, "path", { fill: "#f3c2ae", d: "M4.6 2.4 L-2.2 -4.4 L-3.6 -3.2 L3.2 3.6 Z" }));
-    badge.appendChild(svgEl(ns, "path", { fill: "none", stroke: "#f0d7a4", "stroke-width": "1.2", "stroke-linecap": "round", d: "M-4.4 1.2 L-1.5 4.1 M1.5 4.1 L4.4 1.2" }));
-    badge.appendChild(svgEl(ns, "circle", { cx: "-3.6", cy: "3.5", r: "0.7", fill: "#f0d7a4" }));
-    badge.appendChild(svgEl(ns, "circle", { cx: "3.6", cy: "3.5", r: "0.7", fill: "#f0d7a4" }));
+    badge.appendChild(svgEl(ns, "path", { fill: "#f4f7fa", d: "M-4.6 2.4 L2.2 -4.4 L3.6 -3.2 L-3.2 3.6 Z" }));
+    badge.appendChild(svgEl(ns, "path", { fill: "#d5dee6", d: "M4.6 2.4 L-2.2 -4.4 L-3.6 -3.2 L3.2 3.6 Z" }));
+    badge.appendChild(svgEl(ns, "path", { fill: "none", stroke: "#eef3f7", "stroke-width": "1.2", "stroke-linecap": "round", d: "M-4.4 1.2 L-1.5 4.1 M1.5 4.1 L4.4 1.2" }));
+    badge.appendChild(svgEl(ns, "circle", { cx: "-3.6", cy: "3.5", r: "0.7", fill: "#f7fbff" }));
+    badge.appendChild(svgEl(ns, "circle", { cx: "3.6", cy: "3.5", r: "0.7", fill: "#f7fbff" }));
   } else if (tipo === "estudos") {
-    badge.appendChild(svgEl(ns, "path", { fill: "#d6e6f7", d: "M-5 -2.6 C-3.2 -3.4 -1.4 -3.2 0 -2.2 C1.4 -3.2 3.2 -3.4 5 -2.6 V3.2 C3.2 2.4 1.4 2.6 0 3.4 C-1.4 2.6 -3.2 2.4 -5 3.2 Z" }));
-    badge.appendChild(svgEl(ns, "path", { fill: "none", stroke: "#2c4660", "stroke-width": "1", d: "M0 -2.2 V3.4" }));
+    badge.appendChild(svgEl(ns, "path", { fill: "#e7eef4", d: "M-5 -2.6 C-3.2 -3.4 -1.4 -3.2 0 -2.2 C1.4 -3.2 3.2 -3.4 5 -2.6 V3.2 C3.2 2.4 1.4 2.6 0 3.4 C-1.4 2.6 -3.2 2.4 -5 3.2 Z" }));
+    badge.appendChild(svgEl(ns, "path", { fill: "none", stroke: "#6d7c88", "stroke-width": "1", d: "M0 -2.2 V3.4" }));
   } else if (tipo === "treino") {
-    badge.appendChild(svgEl(ns, "circle", { r: "4.2", fill: "none", stroke: "#d7efd2", "stroke-width": "1.3" }));
-    badge.appendChild(svgEl(ns, "circle", { r: "2.2", fill: "none", stroke: "#d7efd2", "stroke-width": "1.2" }));
-    badge.appendChild(svgEl(ns, "circle", { r: "0.9", fill: "#d7efd2" }));
+    badge.appendChild(svgEl(ns, "circle", { r: "4.2", fill: "none", stroke: "#f4f7fa", "stroke-width": "1.3" }));
+    badge.appendChild(svgEl(ns, "circle", { r: "2.2", fill: "none", stroke: "#d5dee6", "stroke-width": "1.2" }));
+    badge.appendChild(svgEl(ns, "circle", { r: "0.9", fill: "#f7fbff" }));
   }
   grupo.appendChild(badge);
 }
@@ -693,13 +867,15 @@ function desenharDistintivo(grupo, tipo, ns) {
 function desenharSimbolo(grupo, exp, ns, ativo) {
   const tipo = chaveTipo(exp.categoria);
   const assunto = assuntoIcone(exp);
+  const cor = idCor(corAssunto(exp));
   grupo.setAttribute("data-icone", assunto);
   grupo.setAttribute("data-tipo", tipo);
+  grupo.setAttribute("data-cor", corAssunto(exp));
 
   grupo.appendChild(svgEl(ns, "circle", {
     r: "24",
-    fill: `url(#esfera-${tipo})`,
-    stroke: ativo ? "#fff8ee" : `url(#aro-${tipo})`,
+    fill: `url(#esfera-${cor})`,
+    stroke: ativo ? "#fff8ee" : `url(#aro-${cor})`,
     "stroke-width": ativo ? "4" : "3.2",
   }));
   grupo.appendChild(svgEl(ns, "circle", {
@@ -1135,7 +1311,7 @@ function ligarGrafo() {
   });
   window.addEventListener("resize", () => {
     if (!vistaPronta) return;
-    if (!vistaManual) vistaInicial();
+    if (!vistaManual) enquadrar();
     else aplicarVista();
   });
 }

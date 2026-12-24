@@ -244,6 +244,24 @@ function corAssunto(exp) {
     "espada-uma": "#e7c27a",
     "espada-duas": "#e7c27a",
     elementalismo: "#e0c48a",
+    "flecha-fogo": "#ff7a2f",
+    "flecha-gelo": "#9eecff",
+    "flecha-trovao": "#ffe08a",
+    "flecha-veneno": "#8fbf3a",
+    "adaga-veneno": "#8fbf3a",
+    veneno: "#8fbf3a",
+    "monstro-venenoso": "#6f9a32",
+    bidestria: "#e7c27a",
+    maldicao: "#6b3d8a",
+    ampulheta: "#d4b483",
+    cronomante: "#d4b483",
+    olho: "#f0d7a4",
+    gravitacao: "#5b6fd6",
+    bruxo: "#7a5a9a",
+    chapeu: "#7a5a9a",
+    escudo: "#c5ced6",
+    "guerreiro-trovao": "#ffe08a",
+    "espada-flamejante": "#ff7a2f",
   };
   return cores[assuntoIcone(exp)] || "#d4b483";
 }
@@ -343,6 +361,24 @@ function familiaExperiencia(exp) {
     lanca: "armas",
     "espada-uma": "armas",
     "espada-duas": "armas",
+    bidestria: "armas",
+    escudo: "armas",
+    "espada-flamejante": "fogo",
+    "flecha-fogo": "fogo",
+    "flecha-gelo": "criomancia",
+    "flecha-trovao": "trovao",
+    "guerreiro-trovao": "trovao",
+    "flecha-veneno": "veneno",
+    "adaga-veneno": "veneno",
+    veneno: "veneno",
+    "monstro-venenoso": "veneno",
+    maldicao: "maldicoes",
+    ampulheta: "cronomancia",
+    cronomante: "cronomancia",
+    olho: "concentracao",
+    gravitacao: "gravitacao",
+    bruxo: "bruxaria",
+    chapeu: "bruxaria",
   };
   return familias[assuntoIcone(exp)] || assuntoIcone(exp);
 }
@@ -550,7 +586,25 @@ function assuntoIcone(exp) {
   if (textoNome.includes("invocacao") && textoNome.includes("morto")) return "invocacao-morto";
   if (textoNome.includes("invocacao") && textoNome.includes("golen")) return "invocacao-golem";
   if (textoNome.includes("invocacao") && textoNome.includes("espectro")) return "invocacao-espectro";
+  if (textoNome.includes("flecha") && textoNome.includes("venen")) return "flecha-veneno";
+  if (textoNome.includes("flecha") && textoNome.includes("gelo")) return "flecha-gelo";
+  if (textoNome.includes("flecha") && textoNome.includes("trovao")) return "flecha-trovao";
+  if (textoNome.includes("flecha") && textoNome.includes("fogo")) return "flecha-fogo";
   if (textoNome.includes("flecha")) return "flecha-fenix";
+  if (textoNome.includes("adaga") && textoNome.includes("venen")) return "adaga-veneno";
+  if (textoNome.includes("bidestria")) return "bidestria";
+  if (textoNome.includes("monstro") && textoNome.includes("venen")) return "monstro-venenoso";
+  if (textoNome.includes("venen")) return "veneno";
+  if (textoNome.includes("maldic")) return "maldicao";
+  if (textoNome.includes("cronomante")) return "cronomante";
+  if (textoNome.includes("cronomanc")) return "ampulheta";
+  if (textoNome.includes("concentrac")) return "olho";
+  if (textoNome.includes("gravit")) return "gravitacao";
+  if (textoNome.includes("bruxo")) return "bruxo";
+  if (textoNome.includes("brux")) return "chapeu";
+  if (textoNome.includes("escudo")) return "escudo";
+  if (textoNome.includes("guerreiro") && textoNome.includes("trovao")) return "guerreiro-trovao";
+  if (textoNome.includes("flamejante")) return "espada-flamejante";
   if (textoNome.includes("invocador")) return "invocador";
   if (textoNome.includes("necromante")) return "necromante";
   if (textoNome.includes("morto")) return "morto-vivo";
@@ -840,6 +894,84 @@ function desenharAssunto(grupo, assunto, ns) {
     ser.setAttribute("transform", "translate(0,-2) scale(0.78)");
     desenharAssunto(ser, assunto.replace("invocacao-", ""), ns);
     grupo.appendChild(ser);
+  } else if (assunto === "flecha-fogo" || assunto === "flecha-gelo" || assunto === "flecha-trovao" || assunto === "flecha-veneno") {
+    grupo.appendChild(svgEl(ns, "path", { ...traco, stroke: "#f0d7a4", "stroke-width": "2", d: "M-9 8 L5 -5" }));
+    grupo.appendChild(svgEl(ns, "path", { fill: "#f0d7a4", d: "M-8 5 L-11 8 L-6 7 Z" }));
+    if (assunto === "flecha-fogo") {
+      grupo.appendChild(svgEl(ns, "path", { fill: "#ff7a2f", d: "M3 -9 C7 -12 11 -10 10 -6 C8 -7 7 -4 5 -3 C6 -6 5 -8 3 -9 Z" }));
+      grupo.appendChild(svgEl(ns, "path", { fill: "#ffe08a", d: "M6 -9 C8 -10 9 -9 8 -7 C7 -8 7 -8 6 -9 Z" }));
+    } else if (assunto === "flecha-gelo") {
+      grupo.appendChild(svgEl(ns, "path", { fill: "#9eecff", d: "M4 -10 L9 -6 L7 -2 L3 -4 Z" }));
+      grupo.appendChild(svgEl(ns, "path", { fill: "#e8f7ff", d: "M5 -8 L7 -6 L6 -4 L4 -5 Z" }));
+    } else if (assunto === "flecha-trovao") {
+      grupo.appendChild(svgEl(ns, "path", { fill: "#ffe08a", d: "M6 -11 L2 -5 H5 L3 -1 L10 -7 H7 Z" }));
+    } else {
+      grupo.appendChild(svgEl(ns, "path", { fill: "#c5d0a0", d: "M4 -8 L8 -5 L5 -3 Z" }));
+      grupo.appendChild(svgEl(ns, "path", { fill: "#8fbf3a", d: "M8 -2 C10 0 10 2 8 3 C6 2 6 0 8 -2 Z" }));
+    }
+  } else if (assunto === "veneno") {
+    grupo.appendChild(svgEl(ns, "path", { fill: "#8fbf3a", d: "M0 -10 C4 -4 7 0 7 4 C7 8 4 10 0 10 C-4 10 -7 8 -7 4 C-7 0 -4 -4 0 -10 Z" }));
+    grupo.appendChild(svgEl(ns, "path", { fill: "#d7f0a0", d: "M-2 2 C-2 0 -1 -1 0 -1 C0 2 -1 4 -2 4 Z" }));
+  } else if (assunto === "adaga-veneno") {
+    grupo.appendChild(svgEl(ns, "path", { fill: "#f0d7a4", d: "M-2 -8 L3 -8 L2 2 L-1 2 Z" }));
+    grupo.appendChild(svgEl(ns, "path", { fill: "#e7c27a", d: "M-4 2 H4 V4 H-4 Z" }));
+    grupo.appendChild(svgEl(ns, "path", { fill: "#fff8ee", d: "M-1 4 H2 V9 H-1 Z" }));
+    grupo.appendChild(svgEl(ns, "path", { fill: "#8fbf3a", d: "M6 -2 C8 0 8 2.4 6 3.4 C4 2.4 4 0 6 -2 Z" }));
+  } else if (assunto === "monstro-venenoso") {
+    grupo.appendChild(svgEl(ns, "path", { fill: "#6f9a32", d: "M-8 3 C-8 -4 -4 -8 0 -8 C4 -8 8 -4 8 3 C8 7 5 9 0 9 C-5 9 -8 7 -8 3 Z" }));
+    grupo.appendChild(svgEl(ns, "path", { fill: "#d7f0a0", d: "M-7 -2 L-11 -7 L-4 -4 Z M7 -2 L11 -7 L4 -4 Z" }));
+    grupo.appendChild(svgEl(ns, "circle", { cx: "-2.2", cy: "0", r: "1.1", fill: "#1b1612" }));
+    grupo.appendChild(svgEl(ns, "circle", { cx: "2.2", cy: "0", r: "1.1", fill: "#1b1612" }));
+    grupo.appendChild(svgEl(ns, "path", { fill: "#8fbf3a", d: "M0 4 C1.6 5.4 1.6 7.2 0 8 C-1.6 7.2 -1.6 5.4 0 4 Z" }));
+  } else if (assunto === "bidestria") {
+    grupo.appendChild(svgEl(ns, "path", { fill: "#f0d7a4", d: "M-5 -9 L-2.4 -9 L-2 3 H-5.2 Z" }));
+    grupo.appendChild(svgEl(ns, "path", { fill: "#e7c27a", d: "M-7 3 H-0.4 V5 H-7 Z" }));
+    grupo.appendChild(svgEl(ns, "path", { fill: "#fff8ee", d: "M-4.4 5 H-2.6 V10 H-4.4 Z" }));
+    grupo.appendChild(svgEl(ns, "path", { fill: "#f0d7a4", d: "M3 -6 L6 -6 L5.4 2 H3.4 Z" }));
+    grupo.appendChild(svgEl(ns, "path", { fill: "#e7c27a", d: "M1.6 2 H7.2 V3.6 H1.6 Z" }));
+    grupo.appendChild(svgEl(ns, "path", { fill: "#fff8ee", d: "M3.6 3.6 H5.2 V9 H3.6 Z" }));
+  } else if (assunto === "ampulheta") {
+    grupo.appendChild(svgEl(ns, "path", { fill: "#f0d7a4", d: "M-6 -9 H6 L1 0 L6 9 H-6 L-1 0 Z" }));
+    grupo.appendChild(svgEl(ns, "path", { fill: "#d4b483", d: "M-3 -7 H3 L0.4 -1 H-0.4 Z M-2.4 7 H2.4 L0.3 3 H-0.3 Z" }));
+  } else if (assunto === "cronomante") {
+    grupo.appendChild(svgEl(ns, "path", { fill: "#c9b7a4", d: "M-6 2 C-6 -3 -3 -6 0 -6 C3 -6 6 -3 6 2 C6 6 3 9 0 9 C-3 9 -6 6 -6 2 Z" }));
+    grupo.appendChild(svgEl(ns, "path", { fill: "#3d3428", d: "M-8 1 C-7 -8 7 -8 8 1 L5 -1 C4 -5 -4 -5 -5 -1 Z" }));
+    grupo.appendChild(svgEl(ns, "path", { fill: "#1b1612", d: "M-3 1 H-1.2 V2.6 H-3 Z M1.2 1 H3 V2.6 H1.2 Z" }));
+    grupo.appendChild(svgEl(ns, "path", { fill: "#f0d7a4", d: "M7 -6 H12 L9.6 -1 L12 4 H7 L9.4 -1 Z" }));
+  } else if (assunto === "olho") {
+    grupo.appendChild(svgEl(ns, "path", { fill: "#f3eadc", d: "M-10 0 C-6 -6 6 -6 10 0 C6 6 -6 6 -10 0 Z" }));
+    grupo.appendChild(svgEl(ns, "circle", { r: "3.2", fill: "#3d6f9a" }));
+    grupo.appendChild(svgEl(ns, "circle", { r: "1.4", fill: "#1b1612" }));
+  } else if (assunto === "gravitacao") {
+    grupo.appendChild(svgEl(ns, "circle", { r: "5", fill: "#5b6fd6" }));
+    grupo.appendChild(svgEl(ns, "ellipse", { rx: "10", ry: "4", fill: "none", stroke: "#d7c4ff", "stroke-width": "1.4" }));
+    grupo.appendChild(svgEl(ns, "path", { fill: "#f0d7a4", d: "M0 6 L3 10 H1 V12 H-1 V10 H-3 Z" }));
+  } else if (assunto === "maldicao") {
+    grupo.appendChild(svgEl(ns, "circle", { r: "8", fill: "none", stroke: "#c9a0e0", "stroke-width": "1.6" }));
+    grupo.appendChild(svgEl(ns, "path", { fill: "none", stroke: "#f0d7a4", "stroke-width": "1.5", d: "M0 -5 V2 M-3 5 H3" }));
+    grupo.appendChild(svgEl(ns, "path", { fill: "#6b3d8a", d: "M-2 -1 H2 V2 H-2 Z" }));
+  } else if (assunto === "chapeu") {
+    grupo.appendChild(svgEl(ns, "path", { fill: "#7a5a9a", d: "M-2 -10 L6 4 H-8 Z" }));
+    grupo.appendChild(svgEl(ns, "ellipse", { cx: "0", cy: "5", rx: "10", ry: "2.4", fill: "#5c4278" }));
+    grupo.appendChild(svgEl(ns, "path", { fill: "#f0d7a4", d: "M-3 -1 H4 V1 H-3 Z" }));
+  } else if (assunto === "bruxo") {
+    grupo.appendChild(svgEl(ns, "path", { fill: "#c9b7a4", d: "M-5 3 C-5 -1 -2 -4 0 -4 C2 -4 5 -1 5 3 C5 6 3 8 0 8 C-3 8 -5 6 -5 3 Z" }));
+    grupo.appendChild(svgEl(ns, "path", { fill: "#7a5a9a", d: "M-1 -11 L6 1 H-7 Z" }));
+    grupo.appendChild(svgEl(ns, "ellipse", { cx: "0", cy: "1.5", rx: "8", ry: "1.8", fill: "#5c4278" }));
+    grupo.appendChild(svgEl(ns, "path", { fill: "#1b1612", d: "M-2.4 3 H-1 V4.4 H-2.4 Z M1 3 H2.4 V4.4 H1 Z" }));
+  } else if (assunto === "escudo") {
+    grupo.appendChild(svgEl(ns, "path", { fill: "#c5ced6", d: "M0 -10 L8 -6 V2 C8 7 4 10 0 11 C-4 10 -8 7 -8 2 V-6 Z" }));
+    grupo.appendChild(svgEl(ns, "path", { fill: "#e8eef4", d: "M0 -7 L5 -4 V2 C5 5 2.5 7.5 0 8.2 C-2.5 7.5 -5 5 -5 2 V-4 Z" }));
+  } else if (assunto === "guerreiro-trovao") {
+    grupo.appendChild(svgEl(ns, "path", { fill: "#c5ced6", d: "M-7 2 C-7 -5 -4 -9 0 -9 C4 -9 7 -5 7 2 V6 H-7 Z" }));
+    grupo.appendChild(svgEl(ns, "path", { fill: "#8d99a6", d: "M-8 5 H8 V8 H-8 Z" }));
+    grupo.appendChild(svgEl(ns, "path", { fill: "#ffe08a", d: "M3 -2 L0 3 H2.4 L1 8 L7 1 H4.4 Z" }));
+  } else if (assunto === "espada-flamejante") {
+    grupo.appendChild(svgEl(ns, "path", { fill: "#f0d7a4", d: "M-1.4 -4 L1.4 -4 L1.6 4 H-1.6 Z" }));
+    grupo.appendChild(svgEl(ns, "path", { fill: "#e7c27a", d: "M-4 4 H4 V6 H-4 Z" }));
+    grupo.appendChild(svgEl(ns, "path", { fill: "#fff8ee", d: "M-1 6 H1 V11 H-1 Z" }));
+    grupo.appendChild(svgEl(ns, "path", { fill: "#ff7a2f", d: "M0 -12 C3 -8 4 -5 2 -2 C1 -4 0 -3 -1 -5 C-2 -8 -1 -10 0 -12 Z" }));
+    grupo.appendChild(svgEl(ns, "path", { fill: "#ffe08a", d: "M0 -8 C1.2 -6 1.2 -4.4 0 -3.2 C-1 -4.4 -1 -6 0 -8 Z" }));
   } else {
     grupo.appendChild(svgEl(ns, "path", { fill: "#fff8ee", d: "M0 -9 L2.4 -2.4 L9 0 L2.4 2.4 L0 9 L-2.4 2.4 L-9 0 L-2.4 -2.4 Z" }));
   }

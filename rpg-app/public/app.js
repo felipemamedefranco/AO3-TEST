@@ -111,11 +111,11 @@ function desenharGrafo() {
     grupos.get(nivel).push(exp);
   }
   const niveis = [...grupos.keys()].sort((a, b) => a - b);
-  const colW = 78;
-  const rowH = 64;
-  const padX = 36;
-  const padY = 36;
-  const raio = 18;
+  const colW = 92;
+  const rowH = 76;
+  const padX = 40;
+  const padY = 40;
+  const raio = 20;
   const maxLinhas = Math.max(...niveis.map((nivel) => grupos.get(nivel).length), 1);
   const width = Math.max(760, padX * 2 + niveis.length * colW);
   const height = Math.max(460, padY * 2 + maxLinhas * rowH);
@@ -174,12 +174,7 @@ function desenharGrafo() {
     g.setAttribute("role", "button");
     g.setAttribute("aria-label", `${exp.nome}, ${exp.categoria || "Sem tipo"}`);
 
-    const circulo = document.createElementNS(ns, "circle");
-    circulo.setAttribute("r", String(experienciaAtiva === exp.id ? raio + 2 : raio));
-    circulo.setAttribute("fill", corCategoria(exp.categoria));
-    circulo.setAttribute("stroke", experienciaAtiva === exp.id ? "#f3eadc" : "#120f0c");
-    circulo.setAttribute("stroke-width", experienciaAtiva === exp.id ? "3" : "2");
-    g.appendChild(circulo);
+    desenharSimbolo(g, exp, ns, experienciaAtiva === exp.id);
     grafo.appendChild(g);
   }
 
@@ -188,6 +183,99 @@ function desenharGrafo() {
     vistaPronta = true;
   } else {
     aplicarVista();
+  }
+}
+
+function svgEl(ns, nome, attrs) {
+  const el = document.createElementNS(ns, nome);
+  for (const [chave, valor] of Object.entries(attrs)) el.setAttribute(chave, valor);
+  return el;
+}
+
+function familiaIcone(exp) {
+  const textoNome = `${exp.codigo || ""} ${exp.nome || ""}`.toLowerCase();
+  if (textoNome.includes("flecha")) return "flecha";
+  if (textoNome.includes("fenix") || textoNome.includes("fênix")) return "fenix";
+  if (textoNome.includes("arco")) return "arco";
+  if (textoNome.includes("demon")) return "demonio";
+  if (textoNome.includes("besta")) return "besta";
+  if (textoNome.includes("piromanc") || textoNome.includes("fogo")) return "fogo";
+  if (textoNome.includes("invoca")) return "invocacao";
+  if (textoNome.includes("estudo")) return "livro";
+  if (textoNome.includes("trein")) return "treino";
+  if (textoNome.includes("combate")) return "lamina";
+  return "marca";
+}
+
+function desenharSimbolo(grupo, exp, ns, ativo) {
+  const cor = corCategoria(exp.categoria);
+  const familia = familiaIcone(exp);
+  grupo.setAttribute("data-icone", familia);
+
+  const fundo = svgEl(ns, "rect", {
+    x: "-20",
+    y: "-20",
+    width: "40",
+    height: "40",
+    rx: "8",
+    fill: "#1b1612",
+    stroke: ativo ? "#f3eadc" : cor,
+    "stroke-width": ativo ? "2.6" : "1.8",
+  });
+  grupo.appendChild(fundo);
+
+  const traco = { fill: "none", stroke: cor, "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" };
+  const cheio = { fill: cor, stroke: "none" };
+
+  if (familia === "fogo") {
+    grupo.appendChild(svgEl(ns, "path", {
+      ...cheio,
+      d: "M0 12 C-8 8 -9 1 -4 -4 C-3 1 0 -2 1 -10 C3 -4 8 -2 7 4 C6 9 3 12 0 12 Z",
+    }));
+    grupo.appendChild(svgEl(ns, "path", {
+      fill: "#1b1612",
+      d: "M0 8 C-3 6 -3 2 -1 0 C0 2 2 1 2 4 C2 6 1 8 0 8 Z",
+    }));
+  } else if (familia === "demonio") {
+    grupo.appendChild(svgEl(ns, "path", { ...cheio, d: "M-7 2 C-7 -4 -4 -7 0 -7 C4 -7 7 -4 7 2 C7 8 4 11 0 11 C-4 11 -7 8 -7 2 Z" }));
+    grupo.appendChild(svgEl(ns, "path", { ...traco, stroke: "#1b1612", "stroke-width": "1.6", d: "M-3 3 H-1 M1 3 H3" }));
+    grupo.appendChild(svgEl(ns, "path", { ...traco, d: "M-6 -5 L-11 -13 L-4 -8" }));
+    grupo.appendChild(svgEl(ns, "path", { ...traco, d: "M6 -5 L11 -13 L4 -8" }));
+  } else if (familia === "besta") {
+    grupo.appendChild(svgEl(ns, "path", { ...cheio, d: "M-8 1 C-8 -5 -4 -8 0 -8 C4 -8 8 -5 8 1 C8 8 4 12 0 12 C-4 12 -8 8 -8 1 Z" }));
+    grupo.appendChild(svgEl(ns, "path", { ...cheio, d: "M-8 -4 L-12 -12 L-4 -7 Z" }));
+    grupo.appendChild(svgEl(ns, "path", { ...cheio, d: "M8 -4 L12 -12 L4 -7 Z" }));
+    grupo.appendChild(svgEl(ns, "path", { fill: "#1b1612", d: "M-3 2 H-1.4 V3.6 H-3 Z M1.4 2 H3 V3.6 H1.4 Z" }));
+  } else if (familia === "fenix") {
+    grupo.appendChild(svgEl(ns, "path", { ...traco, "stroke-width": "2.2", d: "M0 2 C-4 -2 -10 -1 -13 4 C-8 2 -5 4 -2 6" }));
+    grupo.appendChild(svgEl(ns, "path", { ...traco, "stroke-width": "2.2", d: "M0 2 C4 -2 10 -1 13 4 C8 2 5 4 2 6" }));
+    grupo.appendChild(svgEl(ns, "path", { ...cheio, d: "M0 -11 L3 -4 L2 8 L0 11 L-2 8 L-3 -4 Z" }));
+    grupo.appendChild(svgEl(ns, "path", { ...traco, d: "M0 -11 L0 -14" }));
+  } else if (familia === "flecha") {
+    grupo.appendChild(svgEl(ns, "path", { ...traco, "stroke-width": "2.2", d: "M-10 10 L8 -8" }));
+    grupo.appendChild(svgEl(ns, "path", { ...cheio, d: "M4 -12 L13 -13 L12 -4 Z" }));
+    grupo.appendChild(svgEl(ns, "path", { ...traco, d: "M-10 10 L-13 7 M-10 10 L-7 13" }));
+  } else if (familia === "arco") {
+    grupo.appendChild(svgEl(ns, "path", { ...traco, d: "M-4 -12 C8 -8 8 8 -4 12" }));
+    grupo.appendChild(svgEl(ns, "path", { ...traco, d: "M-4 -12 L-4 12" }));
+    grupo.appendChild(svgEl(ns, "path", { ...traco, d: "M-4 0 L10 0" }));
+  } else if (familia === "invocacao") {
+    grupo.appendChild(svgEl(ns, "path", { ...traco, d: "M0 -11 L10 0 L0 11 L-10 0 Z" }));
+    grupo.appendChild(svgEl(ns, "path", { ...traco, d: "M0 -5 L0 5 M-5 0 L5 0" }));
+  } else if (familia === "livro") {
+    grupo.appendChild(svgEl(ns, "path", { ...traco, d: "M-11 -8 H-1 V9 H-11 Z" }));
+    grupo.appendChild(svgEl(ns, "path", { ...traco, d: "M1 -8 H11 V9 H1 Z" }));
+    grupo.appendChild(svgEl(ns, "path", { ...traco, d: "M0 -8 V9" }));
+  } else if (familia === "treino") {
+    grupo.appendChild(svgEl(ns, "path", { ...traco, d: "M-9 9 L-3 -9" }));
+    grupo.appendChild(svgEl(ns, "path", { ...traco, d: "M9 9 L3 -9" }));
+    grupo.appendChild(svgEl(ns, "path", { ...traco, d: "M-6 -2 H6" }));
+  } else if (familia === "lamina") {
+    grupo.appendChild(svgEl(ns, "path", { ...cheio, d: "M-2 -13 L2 -13 L3 4 L0 8 L-3 4 Z" }));
+    grupo.appendChild(svgEl(ns, "path", { ...traco, "stroke-width": "2.4", d: "M-8 5 H8" }));
+    grupo.appendChild(svgEl(ns, "path", { ...traco, "stroke-width": "2.4", d: "M0 5 V12" }));
+  } else {
+    grupo.appendChild(svgEl(ns, "path", { ...traco, d: "M0 -11 L3 -3 L11 0 L3 3 L0 11 L-3 3 L-11 0 L-3 -3 Z" }));
   }
 }
 

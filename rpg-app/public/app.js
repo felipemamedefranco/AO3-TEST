@@ -476,8 +476,8 @@ function desenharAssunto(grupo, assunto, ns) {
     grupo.appendChild(svgEl(ns, "path", { ...traco, stroke: "#fff8ee", d: "M-3 -11 L-3 11" }));
     grupo.appendChild(svgEl(ns, "path", { ...traco, stroke: "#f0d7a4", d: "M-3 0 L9 0" }));
   } else if (assunto === "invocacao") {
-    grupo.appendChild(svgEl(ns, "path", { fill: "none", stroke: "#d7c4ff", "stroke-width": "1.8", d: "M0 -10 L9 0 L0 10 L-9 0 Z" }));
-    grupo.appendChild(svgEl(ns, "path", { fill: "#f4e9ff", d: "M0 -4 L1.4 0 L0 4 L-1.4 0 Z" }));
+    grupo.appendChild(svgEl(ns, "ellipse", { cx: "0", cy: "0", rx: "10", ry: "6.5", fill: "none", stroke: "#d7c4ff", "stroke-width": "2" }));
+    grupo.appendChild(svgEl(ns, "ellipse", { cx: "0", cy: "0", rx: "5.5", ry: "3.4", fill: "none", stroke: "#f4e9ff", "stroke-width": "1.3" }));
   } else if (assunto === "barganha") {
     grupo.appendChild(svgEl(ns, "path", { ...traco, stroke: "#f0d7a4", d: "M-9 -2 H9" }));
     grupo.appendChild(svgEl(ns, "path", { fill: "#f0d7a4", d: "M-8 0 L-4 7 L-12 7 Z M8 0 L12 7 L4 7 Z" }));

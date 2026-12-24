@@ -29,19 +29,19 @@
       <section id="painel-experiencias" class="painel">
         <div class="barra-secao">
           <h2>Relacionamento entre experiências</h2>
-          <p>Cada desenho é uma experiência. A cor marca o tipo. As setas mostram de onde uma contribuição vem e para onde ela alimenta. Clique no desenho para ver o nome e o tipo.</p>
+          <p>Cada esfera é uma experiência. O aro metálico marca o tipo. Experiências ligadas ficam perto. Clique na esfera para ver o nome e o tipo.</p>
         </div>
         <div class="grafo-controles">
-          <button type="button" class="botao" id="zoom-menos">Afastar</button>
-          <button type="button" class="botao" id="zoom-mais">Aproximar</button>
+          <button type="button" class="botao zoom" id="zoom-menos" aria-label="Afastar">−</button>
+          <button type="button" class="botao zoom" id="zoom-mais" aria-label="Aproximar">+</button>
           <button type="button" class="botao" id="zoom-reset">Enquadrar</button>
           <span id="zoom-nivel">100%</span>
         </div>
         <div class="legenda" aria-label="Tipos de experiência">
-          <span class="chip" style="border-color:#d36b5a">Combate</span>
-          <span class="chip" style="border-color:#7ea0c9">Estudos</span>
-          <span class="chip" style="border-color:#7eae78">Treinamentos</span>
-          <span class="chip" style="border-color:#d4b483">Maestrias</span>
+          <span class="chip" style="border-color:#a33b2c">Combate · cobre</span>
+          <span class="chip" style="border-color:#6f93b8">Estudos · prata azul</span>
+          <span class="chip" style="border-color:#5f9a58">Treinamentos · verde</span>
+          <span class="chip" style="border-color:#d4a24a">Maestrias · ouro</span>
         </div>
         <div class="grade-grafo">
           <div class="grafo-coluna">
@@ -51,7 +51,7 @@
               </div>
               <p id="grafo-vazio" class="vazio oculto">Nenhuma experiência para desenhar.</p>
             </div>
-            <p class="grafo-dica">Arraste para mover o grafo. Use Aproximar, Afastar ou a roda do mouse para o zoom.</p>
+            <p class="grafo-dica">Arraste para mover. No celular, use dois dedos para aproximar. Os botões + e − também mudam o zoom.</p>
           </div>
           <aside id="detalhe-experiencia" class="detalhe">
             <h3>Selecione uma experiência</h3>

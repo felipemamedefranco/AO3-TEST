@@ -63,28 +63,28 @@ function mostrarAba(nome) {
 
 function camadas(experiencias, contribuicoes) {
   const ids = experiencias.map((item) => item.id);
-  const entrada = new Map(ids.map((id) => [id, 0]));
   const saidas = new Map(ids.map((id) => [id, []]));
   for (const link of contribuicoes) {
-    if (!entrada.has(link.origemId) || !entrada.has(link.destinoId)) continue;
+    if (!saidas.has(link.origemId) || !saidas.has(link.destinoId)) continue;
     if (link.origemId === link.destinoId) continue;
     saidas.get(link.origemId).push(link.destinoId);
-    entrada.set(link.destinoId, entrada.get(link.destinoId) + 1);
   }
-  const profundidade = new Map(ids.map((id) => [id, 0]));
-  const fila = ids.filter((id) => entrada.get(id) === 0);
-  const visto = new Set(fila);
-  while (fila.length) {
-    const atual = fila.shift();
-    for (const destino of saidas.get(atual)) {
-      profundidade.set(destino, Math.max(profundidade.get(destino), profundidade.get(atual) + 1));
-      entrada.set(destino, entrada.get(destino) - 1);
-      if (entrada.get(destino) === 0 && !visto.has(destino)) {
-        visto.add(destino);
-        fila.push(destino);
-      }
-    }
+  const ateFim = new Map();
+  const visitando = new Set();
+  function distancia(id) {
+    if (ateFim.has(id)) return ateFim.get(id);
+    if (visitando.has(id)) return 0;
+    visitando.add(id);
+    let melhor = 0;
+    for (const destino of saidas.get(id) || []) melhor = Math.max(melhor, 1 + distancia(destino));
+    visitando.delete(id);
+    ateFim.set(id, melhor);
+    return melhor;
   }
+  let maior = 0;
+  for (const id of ids) maior = Math.max(maior, distancia(id));
+  const profundidade = new Map();
+  for (const id of ids) profundidade.set(id, maior - distancia(id));
   return profundidade;
 }
 
@@ -103,22 +103,16 @@ function desenharGrafo() {
   }
   grafoVazio.classList.add("oculto");
 
-  const profundidade = camadas(experiencias, contribuicoes);
-  const grupos = new Map();
-  for (const exp of experiencias) {
-    const nivel = profundidade.get(exp.id) || 0;
-    if (!grupos.has(nivel)) grupos.set(nivel, []);
-    grupos.get(nivel).push(exp);
+  const raio = 24;
+  const pos = posicionarPerto(experiencias, contribuicoes, raio);
+  let maxX = 0;
+  let maxY = 0;
+  for (const ponto of pos.values()) {
+    maxX = Math.max(maxX, ponto.x);
+    maxY = Math.max(maxY, ponto.y);
   }
-  const niveis = [...grupos.keys()].sort((a, b) => a - b);
-  const colW = 92;
-  const rowH = 76;
-  const padX = 40;
-  const padY = 40;
-  const raio = 20;
-  const maxLinhas = Math.max(...niveis.map((nivel) => grupos.get(nivel).length), 1);
-  const width = Math.max(760, padX * 2 + niveis.length * colW);
-  const height = Math.max(460, padY * 2 + maxLinhas * rowH);
+  const width = Math.max(760, maxX + raio + 36);
+  const height = Math.max(460, maxY + raio + 36);
   grafo.setAttribute("viewBox", `0 0 ${width} ${height}`);
   grafo.setAttribute("width", String(width));
   grafo.setAttribute("height", String(height));
@@ -126,23 +120,17 @@ function desenharGrafo() {
   grafo.dataset.largura = String(width);
   grafo.dataset.altura = String(height);
 
-  const pos = new Map();
-  niveis.forEach((nivel, coluna) => {
-    const nos = grupos.get(nivel).slice().sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
-    nos.forEach((exp, linha) => {
-      pos.set(exp.id, {
-        x: padX + coluna * colW + raio,
-        y: padY + linha * rowH + raio,
-      });
-    });
-  });
-
   const ns = "http://www.w3.org/2000/svg";
   const defs = document.createElementNS(ns, "defs");
   defs.innerHTML = `
     <marker id="seta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M 0 0 L 10 5 L 0 10 z" fill="#d4b483"></path>
-    </marker>`;
+    </marker>
+    ${gradienteMetal("combate", "#f0b090", "#a33b2c", "#5c1c16")}
+    ${gradienteMetal("estudos", "#e4eef8", "#6f93b8", "#2c4660")}
+    ${gradienteMetal("treino", "#d7efd2", "#5f9a58", "#234820")}
+    ${gradienteMetal("maestria", "#fff1c9", "#d4a24a", "#7a5418")}
+    ${gradienteMetal("outro", "#efe4d4", "#b7a48c", "#5c5144")}`;
   grafo.appendChild(defs);
 
   for (const link of contribuicoes) {
@@ -150,12 +138,11 @@ function desenharGrafo() {
     const b = pos.get(link.destinoId);
     if (!a || !b) continue;
     const path = document.createElementNS(ns, "path");
-    const x1 = a.x + raio;
-    const y1 = a.y;
-    const x2 = b.x - raio;
-    const y2 = b.y;
-    const mx = (x1 + x2) / 2;
-    path.setAttribute("d", `M ${x1} ${y1} C ${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}`);
+    const inicio = pontoNaBorda(a, b, raio + 2);
+    const fim = pontoNaBorda(b, a, raio + 4);
+    const mx = (inicio.x + fim.x) / 2;
+    const my = (inicio.y + fim.y) / 2;
+    path.setAttribute("d", `M ${inicio.x} ${inicio.y} Q ${mx} ${my}, ${fim.x} ${fim.y}`);
     path.setAttribute("fill", "none");
     path.setAttribute("stroke", experienciaAtiva && (link.origemId === experienciaAtiva || link.destinoId === experienciaAtiva) ? "#f0d7a4" : "#6d5b45");
     path.setAttribute("stroke-width", experienciaAtiva && (link.origemId === experienciaAtiva || link.destinoId === experienciaAtiva) ? "2.4" : "1.4");
@@ -186,97 +173,301 @@ function desenharGrafo() {
   }
 }
 
+function gradienteMetal(id, claro, meio, escuro) {
+  return `
+    <radialGradient id="esfera-${id}" cx="35%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="${claro}"/>
+      <stop offset="55%" stop-color="${meio}"/>
+      <stop offset="100%" stop-color="${escuro}"/>
+    </radialGradient>
+    <linearGradient id="aro-${id}" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="${claro}"/>
+      <stop offset="45%" stop-color="${meio}"/>
+      <stop offset="100%" stop-color="${escuro}"/>
+    </linearGradient>`;
+}
+
+function chaveTipo(categoria) {
+  const chave = String(categoria || "").toLowerCase();
+  if (chave.includes("combate")) return "combate";
+  if (chave.includes("estudo")) return "estudos";
+  if (chave.includes("trein")) return "treino";
+  if (chave.includes("maestr")) return "maestria";
+  return "outro";
+}
+
+function pontoNaBorda(de, para, raio) {
+  const dx = para.x - de.x;
+  const dy = para.y - de.y;
+  const dist = Math.hypot(dx, dy) || 1;
+  return { x: de.x + (dx / dist) * raio, y: de.y + (dy / dist) * raio };
+}
+
+function posicionarPerto(experiencias, contribuicoes, raio) {
+  const profundidade = camadas(experiencias, contribuicoes);
+  const porId = new Map(experiencias.map((exp) => [exp.id, exp]));
+  const vizinhos = new Map(experiencias.map((exp) => [exp.id, []]));
+  for (const link of contribuicoes) {
+    if (!vizinhos.has(link.origemId) || !vizinhos.has(link.destinoId)) continue;
+    vizinhos.get(link.origemId).push(link.destinoId);
+    vizinhos.get(link.destinoId).push(link.origemId);
+  }
+  const colunas = new Map();
+  for (const exp of experiencias) {
+    const nivel = profundidade.get(exp.id) || 0;
+    if (!colunas.has(nivel)) colunas.set(nivel, []);
+    colunas.get(nivel).push(exp.id);
+  }
+  const niveis = [...colunas.keys()].sort((a, b) => a - b);
+  const ordem = new Map();
+  for (const nivel of niveis) {
+    colunas.get(nivel).sort((a, b) => porId.get(a).nome.localeCompare(porId.get(b).nome, "pt-BR"));
+    colunas.get(nivel).forEach((id, index) => ordem.set(id, index));
+  }
+  const saidas = new Map(experiencias.map((exp) => [exp.id, []]));
+  for (const link of contribuicoes) {
+    if (saidas.has(link.origemId) && porId.has(link.destinoId)) saidas.get(link.origemId).push(link.destinoId);
+  }
+  const colW = 118;
+  const rowH = 92;
+  const pad = 48;
+  const pos = new Map();
+  const pai = new Map(experiencias.map((exp) => [exp.id, exp.id]));
+  function raiz(id) {
+    while (pai.get(id) !== id) {
+      pai.set(id, pai.get(pai.get(id)));
+      id = pai.get(id);
+    }
+    return id;
+  }
+  for (const link of contribuicoes) {
+    if (!pai.has(link.origemId) || !pai.has(link.destinoId)) continue;
+    pai.set(raiz(link.origemId), raiz(link.destinoId));
+  }
+  const grupos = new Map();
+  for (const exp of experiencias) {
+    const chave = raiz(exp.id);
+    if (!grupos.has(chave)) grupos.set(chave, []);
+    grupos.get(chave).push(exp.id);
+  }
+  let baseY = pad + raio;
+  for (const idsGrupo of grupos.values()) {
+    const locais = posicionarGrupo(idsGrupo, saidas, porId, profundidade, colW, rowH, pad, raio);
+    let altura = 0;
+    for (const [id, ponto] of locais) {
+      pos.set(id, { x: ponto.x, y: ponto.y + baseY - (pad + raio) });
+      altura = Math.max(altura, ponto.y);
+    }
+    baseY = altura + baseY - (pad + raio) + rowH;
+  }
+  return pos;
+}
+
+function posicionarGrupo(idsGrupo, saidas, porId, profundidade, colW, rowH, pad, raio) {
+  const membros = new Set(idsGrupo);
+  const colunas = new Map();
+  for (const id of idsGrupo) {
+    const nivel = profundidade.get(id) || 0;
+    if (!colunas.has(nivel)) colunas.set(nivel, []);
+    colunas.get(nivel).push(id);
+  }
+  const niveis = [...colunas.keys()].sort((a, b) => a - b);
+  const pos = new Map();
+  const baseY = pad + raio;
+  const entradas = new Map(idsGrupo.map((id) => [id, []]));
+  for (const id of idsGrupo) {
+    for (const destino of saidas.get(id) || []) {
+      if (membros.has(destino)) entradas.get(destino).push(id);
+    }
+  }
+  const encaixar = (y) => baseY + Math.round((y - baseY) / rowH) * rowH;
+  const colocarColuna = (ids, desejadoDe) => {
+    const ocupados = [];
+    const livre = (y) => ocupados.every((usado) => Math.abs(usado - y) >= rowH - 1);
+    const escolher = (alvo) => {
+      let y = encaixar(alvo);
+      if (livre(y)) return y;
+      let passo = 1;
+      while (!livre(y + passo * rowH) && (y - passo * rowH < baseY || !livre(y - passo * rowH))) passo += 1;
+      const abaixo = y + passo * rowH;
+      const acima = y - passo * rowH;
+      return acima >= baseY && livre(acima) ? acima : abaixo;
+    };
+    const pendentes = [];
+    for (const id of ids) {
+      const alvo = desejadoDe(id);
+      if (alvo == null) {
+        pendentes.push(id);
+        continue;
+      }
+      const y = encaixar(alvo);
+      if (!livre(y)) {
+        pendentes.push(id);
+        continue;
+      }
+      ocupados.push(y);
+      pos.set(id, { x: pad + niveis.indexOf(profundidade.get(id) || 0) * colW + raio, y });
+    }
+    pendentes.sort((a, b) => {
+      const ya = desejadoDe(a);
+      const yb = desejadoDe(b);
+      if (ya == null && yb == null) return porId.get(a).nome.localeCompare(porId.get(b).nome, "pt-BR");
+      if (ya == null) return 1;
+      if (yb == null) return -1;
+      return ya - yb || porId.get(a).nome.localeCompare(porId.get(b).nome, "pt-BR");
+    });
+    let proxima = 0;
+    for (const id of pendentes) {
+      const alvo = desejadoDe(id);
+      const y = escolher(alvo == null ? baseY + proxima * rowH : alvo);
+      ocupados.push(y);
+      pos.set(id, { x: pad + niveis.indexOf(profundidade.get(id) || 0) * colW + raio, y });
+      if (alvo == null) proxima = Math.round((y - baseY) / rowH) + 1;
+    }
+  };
+  for (const nivel of [...niveis].reverse()) {
+    const ids = colunas.get(nivel).slice();
+    colocarColuna(ids, (id) => {
+      const destinos = (saidas.get(id) || []).filter((viz) => membros.has(viz) && pos.has(viz));
+      if (!destinos.length) return null;
+      return destinos.reduce((soma, viz) => soma + pos.get(viz).y, 0) / destinos.length;
+    });
+  }
+  const mediaVizinhos = (id) => {
+    const vizinhos = [...(saidas.get(id) || []), ...(entradas.get(id) || [])].filter((viz) => membros.has(viz) && pos.has(viz));
+    if (!vizinhos.length) return pos.get(id).y;
+    return vizinhos.reduce((soma, viz) => soma + pos.get(viz).y, 0) / vizinhos.length;
+  };
+  for (let volta = 0; volta < 3; volta += 1) {
+    for (const nivel of niveis) colocarColuna(colunas.get(nivel), mediaVizinhos);
+    for (const nivel of [...niveis].reverse()) colocarColuna(colunas.get(nivel), mediaVizinhos);
+  }
+  let menor = Infinity;
+  for (const ponto of pos.values()) menor = Math.min(menor, ponto.y);
+  if (Number.isFinite(menor) && menor !== baseY) {
+    const ajuste = baseY - menor;
+    for (const ponto of pos.values()) ponto.y += ajuste;
+  }
+  return pos;
+}
+
 function svgEl(ns, nome, attrs) {
   const el = document.createElementNS(ns, nome);
   for (const [chave, valor] of Object.entries(attrs)) el.setAttribute(chave, valor);
   return el;
 }
 
-function familiaIcone(exp) {
+function assuntoIcone(exp) {
   const textoNome = `${exp.codigo || ""} ${exp.nome || ""}`.toLowerCase();
+  if (textoNome.includes("goblin")) return "goblin";
+  if (textoNome.includes("barganha")) return "barganha";
   if (textoNome.includes("flecha")) return "flecha";
   if (textoNome.includes("fenix") || textoNome.includes("fênix")) return "fenix";
   if (textoNome.includes("arco")) return "arco";
+  if (textoNome.includes("piromant") && textoNome.includes("demon")) return "piromante-demonio";
+  if (textoNome.includes("piromant")) return "piromante";
   if (textoNome.includes("demon")) return "demonio";
   if (textoNome.includes("besta")) return "besta";
   if (textoNome.includes("piromanc") || textoNome.includes("fogo")) return "fogo";
   if (textoNome.includes("invoca")) return "invocacao";
-  if (textoNome.includes("estudo")) return "livro";
-  if (textoNome.includes("trein")) return "treino";
-  if (textoNome.includes("combate")) return "lamina";
   return "marca";
 }
 
-function desenharSimbolo(grupo, exp, ns, ativo) {
-  const cor = corCategoria(exp.categoria);
-  const familia = familiaIcone(exp);
-  grupo.setAttribute("data-icone", familia);
-
-  const fundo = svgEl(ns, "rect", {
-    x: "-20",
-    y: "-20",
-    width: "40",
-    height: "40",
-    rx: "8",
-    fill: "#1b1612",
-    stroke: ativo ? "#f3eadc" : cor,
-    "stroke-width": ativo ? "2.6" : "1.8",
-  });
-  grupo.appendChild(fundo);
-
-  const traco = { fill: "none", stroke: cor, "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" };
-  const cheio = { fill: cor, stroke: "none" };
-
-  if (familia === "fogo") {
-    grupo.appendChild(svgEl(ns, "path", {
-      ...cheio,
-      d: "M0 12 C-8 8 -9 1 -4 -4 C-3 1 0 -2 1 -10 C3 -4 8 -2 7 4 C6 9 3 12 0 12 Z",
-    }));
-    grupo.appendChild(svgEl(ns, "path", {
-      fill: "#1b1612",
-      d: "M0 8 C-3 6 -3 2 -1 0 C0 2 2 1 2 4 C2 6 1 8 0 8 Z",
-    }));
-  } else if (familia === "demonio") {
-    grupo.appendChild(svgEl(ns, "path", { ...cheio, d: "M-7 2 C-7 -4 -4 -7 0 -7 C4 -7 7 -4 7 2 C7 8 4 11 0 11 C-4 11 -7 8 -7 2 Z" }));
-    grupo.appendChild(svgEl(ns, "path", { ...traco, stroke: "#1b1612", "stroke-width": "1.6", d: "M-3 3 H-1 M1 3 H3" }));
-    grupo.appendChild(svgEl(ns, "path", { ...traco, d: "M-6 -5 L-11 -13 L-4 -8" }));
-    grupo.appendChild(svgEl(ns, "path", { ...traco, d: "M6 -5 L11 -13 L4 -8" }));
-  } else if (familia === "besta") {
-    grupo.appendChild(svgEl(ns, "path", { ...cheio, d: "M-8 1 C-8 -5 -4 -8 0 -8 C4 -8 8 -5 8 1 C8 8 4 12 0 12 C-4 12 -8 8 -8 1 Z" }));
-    grupo.appendChild(svgEl(ns, "path", { ...cheio, d: "M-8 -4 L-12 -12 L-4 -7 Z" }));
-    grupo.appendChild(svgEl(ns, "path", { ...cheio, d: "M8 -4 L12 -12 L4 -7 Z" }));
-    grupo.appendChild(svgEl(ns, "path", { fill: "#1b1612", d: "M-3 2 H-1.4 V3.6 H-3 Z M1.4 2 H3 V3.6 H1.4 Z" }));
-  } else if (familia === "fenix") {
-    grupo.appendChild(svgEl(ns, "path", { ...traco, "stroke-width": "2.2", d: "M0 2 C-4 -2 -10 -1 -13 4 C-8 2 -5 4 -2 6" }));
-    grupo.appendChild(svgEl(ns, "path", { ...traco, "stroke-width": "2.2", d: "M0 2 C4 -2 10 -1 13 4 C8 2 5 4 2 6" }));
-    grupo.appendChild(svgEl(ns, "path", { ...cheio, d: "M0 -11 L3 -4 L2 8 L0 11 L-2 8 L-3 -4 Z" }));
-    grupo.appendChild(svgEl(ns, "path", { ...traco, d: "M0 -11 L0 -14" }));
-  } else if (familia === "flecha") {
-    grupo.appendChild(svgEl(ns, "path", { ...traco, "stroke-width": "2.2", d: "M-10 10 L8 -8" }));
-    grupo.appendChild(svgEl(ns, "path", { ...cheio, d: "M4 -12 L13 -13 L12 -4 Z" }));
-    grupo.appendChild(svgEl(ns, "path", { ...traco, d: "M-10 10 L-13 7 M-10 10 L-7 13" }));
-  } else if (familia === "arco") {
-    grupo.appendChild(svgEl(ns, "path", { ...traco, d: "M-4 -12 C8 -8 8 8 -4 12" }));
-    grupo.appendChild(svgEl(ns, "path", { ...traco, d: "M-4 -12 L-4 12" }));
-    grupo.appendChild(svgEl(ns, "path", { ...traco, d: "M-4 0 L10 0" }));
-  } else if (familia === "invocacao") {
-    grupo.appendChild(svgEl(ns, "path", { ...traco, d: "M0 -11 L10 0 L0 11 L-10 0 Z" }));
-    grupo.appendChild(svgEl(ns, "path", { ...traco, d: "M0 -5 L0 5 M-5 0 L5 0" }));
-  } else if (familia === "livro") {
-    grupo.appendChild(svgEl(ns, "path", { ...traco, d: "M-11 -8 H-1 V9 H-11 Z" }));
-    grupo.appendChild(svgEl(ns, "path", { ...traco, d: "M1 -8 H11 V9 H1 Z" }));
-    grupo.appendChild(svgEl(ns, "path", { ...traco, d: "M0 -8 V9" }));
-  } else if (familia === "treino") {
-    grupo.appendChild(svgEl(ns, "path", { ...traco, d: "M-9 9 L-3 -9" }));
-    grupo.appendChild(svgEl(ns, "path", { ...traco, d: "M9 9 L3 -9" }));
-    grupo.appendChild(svgEl(ns, "path", { ...traco, d: "M-6 -2 H6" }));
-  } else if (familia === "lamina") {
-    grupo.appendChild(svgEl(ns, "path", { ...cheio, d: "M-2 -13 L2 -13 L3 4 L0 8 L-3 4 Z" }));
-    grupo.appendChild(svgEl(ns, "path", { ...traco, "stroke-width": "2.4", d: "M-8 5 H8" }));
-    grupo.appendChild(svgEl(ns, "path", { ...traco, "stroke-width": "2.4", d: "M0 5 V12" }));
+function desenharAssunto(grupo, assunto, ns) {
+  const traco = { fill: "none", stroke: "#fff8ee", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" };
+  if (assunto === "fogo") {
+    grupo.appendChild(svgEl(ns, "path", { fill: "#ff7a2f", d: "M0 12 C-8 8 -9 1 -4 -3 C-3 2 -1 -1 0 -11 C2 -4 8 -2 7 5 C6 10 3 12 0 12 Z" }));
+    grupo.appendChild(svgEl(ns, "path", { fill: "#ffe08a", d: "M0 8 C-3 6 -3 2 0 -1 C2 2 3 3 2 6 C2 8 1 8 0 8 Z" }));
+  } else if (assunto === "piromante") {
+    grupo.appendChild(svgEl(ns, "path", { fill: "#c46a45", d: "M-6 2 C-6 -3 -3 -6 0 -6 C3 -6 6 -3 6 2 C6 6 3 9 0 9 C-3 9 -6 6 -6 2 Z" }));
+    grupo.appendChild(svgEl(ns, "path", { fill: "#3d2418", d: "M-8 1 C-7 -8 7 -8 8 1 L5 -1 C4 -5 -4 -5 -5 -1 Z" }));
+    grupo.appendChild(svgEl(ns, "path", { fill: "#ffb347", d: "M7 2 C10 0 11 -3 9 -6 C12 -3 13 1 10 4 C9 5 8 4 7 2 Z" }));
+    grupo.appendChild(svgEl(ns, "path", { fill: "#1b1612", d: "M-3 1 H-1.2 V2.6 H-3 Z M1.2 1 H3 V2.6 H1.2 Z" }));
+  } else if (assunto === "piromante-demonio") {
+    grupo.appendChild(svgEl(ns, "path", { fill: "#6e2a40", d: "M-6 2 C-6 -3 -3 -6 0 -6 C3 -6 6 -3 6 2 C6 7 3 10 0 10 C-3 10 -6 7 -6 2 Z" }));
+    grupo.appendChild(svgEl(ns, "path", { fill: "#f0c27a", d: "M-5 -4 L-11 -12 L-2 -6 Z M5 -4 L11 -12 L2 -6 Z" }));
+    grupo.appendChild(svgEl(ns, "path", { fill: "#ff8a3d", d: "M6 3 C10 1 11 -2 9 -5 C13 -2 13 3 9 5 Z" }));
+    grupo.appendChild(svgEl(ns, "path", { fill: "#1b1612", d: "M-3 1 H-1.2 V2.6 H-3 Z M1.2 1 H3 V2.6 H1.2 Z" }));
+  } else if (assunto === "demonio") {
+    grupo.appendChild(svgEl(ns, "path", { fill: "#7a3048", d: "M-6 1 C-6 -4 -3 -7 0 -7 C3 -7 6 -4 6 1 C6 7 3 10 0 10 C-3 10 -6 7 -6 1 Z" }));
+    grupo.appendChild(svgEl(ns, "path", { fill: "#f2d2a2", d: "M-5 -5 L-10 -12 L-3 -7 Z M5 -5 L10 -12 L3 -7 Z" }));
+    grupo.appendChild(svgEl(ns, "path", { fill: "#1b1612", d: "M-3 1 H-1.2 V2.6 H-3 Z M1.2 1 H3 V2.6 H1.2 Z" }));
+  } else if (assunto === "besta") {
+    grupo.appendChild(svgEl(ns, "path", { fill: "#c9844a", d: "M-8 2 C-8 -4 -5 -7 0 -7 C5 -7 8 -4 8 2 C8 6 5 8 0 8 C-5 8 -8 6 -8 2 Z" }));
+    grupo.appendChild(svgEl(ns, "path", { fill: "#8a4e28", d: "M-7 -3 L-12 -10 L-4 -5 Z M7 -3 L12 -10 L4 -5 Z" }));
+    grupo.appendChild(svgEl(ns, "ellipse", { cx: "0", cy: "5", rx: "4.2", ry: "3", fill: "#e7c09a" }));
+    grupo.appendChild(svgEl(ns, "circle", { cx: "-1.6", cy: "5", r: "0.7", fill: "#1b1612" }));
+    grupo.appendChild(svgEl(ns, "circle", { cx: "1.6", cy: "5", r: "0.7", fill: "#1b1612" }));
+    grupo.appendChild(svgEl(ns, "path", { fill: "#1b1612", d: "M-3.2 0 H-1.4 V1.8 H-3.2 Z M1.4 0 H3.2 V1.8 H1.4 Z" }));
+  } else if (assunto === "goblin") {
+    grupo.appendChild(svgEl(ns, "path", { fill: "#7dba55", d: "M-6 2 C-6 -3 -3 -6 0 -6 C3 -6 6 -3 6 2 C6 7 3 10 0 10 C-3 10 -6 7 -6 2 Z" }));
+    grupo.appendChild(svgEl(ns, "path", { fill: "#d7f0b0", d: "M-6 -1 L-12 -6 L-5 -3 Z M6 -1 L12 -6 L5 -3 Z" }));
+    grupo.appendChild(svgEl(ns, "path", { fill: "#1b1612", d: "M-3 1 H-1.3 V2.5 H-3 Z M1.3 1 H3 V2.5 H1.3 Z" }));
+  } else if (assunto === "fenix") {
+    grupo.appendChild(svgEl(ns, "path", { fill: "#ff8a3d", d: "M-12 2 C-7 -1 -4 -6 0 -8 C4 -6 7 -1 12 2 C7 1 4 4 0 7 C-4 4 -7 1 -12 2 Z" }));
+    grupo.appendChild(svgEl(ns, "path", { fill: "#ffe08a", d: "M0 -8 L2 -2 L0 6 L-2 -2 Z" }));
+  } else if (assunto === "flecha") {
+    grupo.appendChild(svgEl(ns, "path", { ...traco, stroke: "#f0d7a4", "stroke-width": "2", d: "M-9 8 L7 -7" }));
+    grupo.appendChild(svgEl(ns, "path", { fill: "#ffb347", d: "M3 -11 L12 -12 L11 -3 Z" }));
+  } else if (assunto === "arco") {
+    grupo.appendChild(svgEl(ns, "path", { ...traco, stroke: "#e7c27a", "stroke-width": "2.2", d: "M-3 -11 C8 -7 8 7 -3 11" }));
+    grupo.appendChild(svgEl(ns, "path", { ...traco, stroke: "#fff8ee", d: "M-3 -11 L-3 11" }));
+    grupo.appendChild(svgEl(ns, "path", { ...traco, stroke: "#f0d7a4", d: "M-3 0 L9 0" }));
+  } else if (assunto === "invocacao") {
+    grupo.appendChild(svgEl(ns, "path", { fill: "none", stroke: "#d7c4ff", "stroke-width": "1.8", d: "M0 -10 L9 0 L0 10 L-9 0 Z" }));
+    grupo.appendChild(svgEl(ns, "path", { fill: "#f4e9ff", d: "M0 -4 L1.4 0 L0 4 L-1.4 0 Z" }));
+  } else if (assunto === "barganha") {
+    grupo.appendChild(svgEl(ns, "path", { ...traco, stroke: "#f0d7a4", d: "M-9 -2 H9" }));
+    grupo.appendChild(svgEl(ns, "path", { fill: "#f0d7a4", d: "M-8 0 L-4 7 L-12 7 Z M8 0 L12 7 L4 7 Z" }));
+    grupo.appendChild(svgEl(ns, "path", { ...traco, stroke: "#fff8ee", d: "M0 -8 V8" }));
   } else {
-    grupo.appendChild(svgEl(ns, "path", { ...traco, d: "M0 -11 L3 -3 L11 0 L3 3 L0 11 L-3 3 L-11 0 L-3 -3 Z" }));
+    grupo.appendChild(svgEl(ns, "path", { fill: "#fff8ee", d: "M0 -9 L2.4 -2.4 L9 0 L2.4 2.4 L0 9 L-2.4 2.4 L-9 0 L-2.4 -2.4 Z" }));
   }
+}
+
+function desenharDistintivo(grupo, tipo, ns) {
+  const badge = document.createElementNS(ns, "g");
+  badge.setAttribute("transform", "translate(12, 12)");
+  badge.appendChild(svgEl(ns, "circle", { r: "8", fill: "#1b1612", stroke: "#f3eadc", "stroke-width": "1.2" }));
+  if (tipo === "combate") {
+    badge.appendChild(svgEl(ns, "path", { fill: "#f3c2ae", d: "M-4.6 2.4 L2.2 -4.4 L3.6 -3.2 L-3.2 3.6 Z" }));
+    badge.appendChild(svgEl(ns, "path", { fill: "#f3c2ae", d: "M4.6 2.4 L-2.2 -4.4 L-3.6 -3.2 L3.2 3.6 Z" }));
+    badge.appendChild(svgEl(ns, "path", { fill: "none", stroke: "#f0d7a4", "stroke-width": "1.2", "stroke-linecap": "round", d: "M-4.4 1.2 L-1.5 4.1 M1.5 4.1 L4.4 1.2" }));
+    badge.appendChild(svgEl(ns, "circle", { cx: "-3.6", cy: "3.5", r: "0.7", fill: "#f0d7a4" }));
+    badge.appendChild(svgEl(ns, "circle", { cx: "3.6", cy: "3.5", r: "0.7", fill: "#f0d7a4" }));
+  } else if (tipo === "estudos") {
+    badge.appendChild(svgEl(ns, "path", { fill: "#d6e6f7", d: "M-5 -2.6 C-3.2 -3.4 -1.4 -3.2 0 -2.2 C1.4 -3.2 3.2 -3.4 5 -2.6 V3.2 C3.2 2.4 1.4 2.6 0 3.4 C-1.4 2.6 -3.2 2.4 -5 3.2 Z" }));
+    badge.appendChild(svgEl(ns, "path", { fill: "none", stroke: "#2c4660", "stroke-width": "1", d: "M0 -2.2 V3.4" }));
+  } else if (tipo === "treino") {
+    badge.appendChild(svgEl(ns, "circle", { r: "4.2", fill: "none", stroke: "#d7efd2", "stroke-width": "1.3" }));
+    badge.appendChild(svgEl(ns, "circle", { r: "2.2", fill: "none", stroke: "#d7efd2", "stroke-width": "1.2" }));
+    badge.appendChild(svgEl(ns, "circle", { r: "0.9", fill: "#d7efd2" }));
+  }
+  grupo.appendChild(badge);
+}
+
+function desenharSimbolo(grupo, exp, ns, ativo) {
+  const tipo = chaveTipo(exp.categoria);
+  const assunto = assuntoIcone(exp);
+  grupo.setAttribute("data-icone", assunto);
+  grupo.setAttribute("data-tipo", tipo);
+
+  grupo.appendChild(svgEl(ns, "circle", {
+    r: "24",
+    fill: `url(#esfera-${tipo})`,
+    stroke: ativo ? "#fff8ee" : `url(#aro-${tipo})`,
+    "stroke-width": ativo ? "4" : "3.2",
+  }));
+  grupo.appendChild(svgEl(ns, "circle", {
+    r: "18",
+    fill: "rgba(18,14,10,0.55)",
+  }));
+
+  const miolo = document.createElementNS(ns, "g");
+  miolo.setAttribute("transform", tipo === "maestria" ? "translate(0,0)" : "translate(-1,-2)");
+  desenharAssunto(miolo, assunto, ns);
+  grupo.appendChild(miolo);
+  if (tipo !== "maestria") desenharDistintivo(grupo, tipo, ns);
 }
 
 function aplicarVista() {
@@ -287,7 +478,7 @@ function aplicarVista() {
 }
 
 function limitarEscala(valor) {
-  return Math.min(2.8, Math.max(0.35, valor));
+  return Math.min(2.8, Math.max(0.2, valor));
 }
 
 function zoomNoPonto(fator, clienteX, clienteY) {
@@ -610,8 +801,26 @@ async function carregar(opcoes) {
 
 function ligarGrafo() {
   const caixa = document.getElementById("grafo-caixa");
+  const ponteiros = new Map();
+  let pinca = null;
+
+  function distanciaPinca() {
+    const pontos = [...ponteiros.values()];
+    if (pontos.length < 2) return 0;
+    return Math.hypot(pontos[0].x - pontos[1].x, pontos[0].y - pontos[1].y);
+  }
+
   caixa.addEventListener("pointerdown", (evento) => {
-    if (evento.button !== 0) return;
+    if (evento.pointerType === "mouse" && evento.button !== 0) return;
+    ponteiros.set(evento.pointerId, { x: evento.clientX, y: evento.clientY });
+    caixa.setPointerCapture(evento.pointerId);
+    if (ponteiros.size >= 2) {
+      arraste.ativo = false;
+      arraste.alvo = null;
+      pinca = { distancia: distanciaPinca(), escala: vista.escala };
+      vistaManual = true;
+      return;
+    }
     arraste.ativo = true;
     arraste.moveu = false;
     arraste.x = evento.clientX;
@@ -620,9 +829,22 @@ function ligarGrafo() {
     arraste.vistaY = vista.y;
     arraste.alvo = iconeDoEvento(evento.target);
     caixa.classList.add("arrastando");
-    caixa.setPointerCapture(evento.pointerId);
   });
   caixa.addEventListener("pointermove", (evento) => {
+    if (ponteiros.has(evento.pointerId)) {
+      ponteiros.set(evento.pointerId, { x: evento.clientX, y: evento.clientY });
+    }
+    if (pinca && ponteiros.size >= 2 && pinca.distancia > 0) {
+      const fator = distanciaPinca() / pinca.distancia;
+      const pontos = [...ponteiros.values()];
+      const meioX = (pontos[0].x + pontos[1].x) / 2;
+      const meioY = (pontos[0].y + pontos[1].y) / 2;
+      vista.escala = pinca.escala;
+      zoomNoPonto(fator, meioX, meioY);
+      pinca.escala = vista.escala;
+      pinca.distancia = distanciaPinca();
+      return;
+    }
     if (!arraste.ativo) return;
     const dx = evento.clientX - arraste.x;
     const dy = evento.clientY - arraste.y;
@@ -634,16 +856,19 @@ function ligarGrafo() {
     aplicarVista();
   });
   function terminar(evento) {
+    ponteiros.delete(evento.pointerId);
+    if (ponteiros.size < 2) pinca = null;
+    if (evento && caixa.hasPointerCapture && caixa.hasPointerCapture(evento.pointerId)) {
+      caixa.releasePointerCapture(evento.pointerId);
+    }
     if (!arraste.ativo) return;
+    if (ponteiros.size > 0) return;
     caixa.classList.remove("arrastando");
     const icone = arraste.alvo;
     const foiClique = !arraste.moveu && icone;
     arraste.ativo = false;
     arraste.alvo = null;
     if (foiClique) selecionarExperiencia(icone.getAttribute("data-id"));
-    if (evento && caixa.hasPointerCapture && caixa.hasPointerCapture(evento.pointerId)) {
-      caixa.releasePointerCapture(evento.pointerId);
-    }
   }
   caixa.addEventListener("pointerup", terminar);
   caixa.addEventListener("pointercancel", terminar);

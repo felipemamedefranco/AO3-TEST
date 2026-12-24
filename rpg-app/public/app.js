@@ -126,9 +126,9 @@ function desenharGrafo() {
     <marker id="seta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M 0 0 L 10 5 L 0 10 z" fill="#d4b483"></path>
     </marker>
-    ${gradienteMetal("combate", "#f0b090", "#a33b2c", "#5c1c16")}
-    ${gradienteMetal("estudos", "#e4eef8", "#6f93b8", "#2c4660")}
-    ${gradienteMetal("treino", "#d7efd2", "#5f9a58", "#234820")}
+    ${gradienteMetal("combate", "#f3c7a4", "#c4763e", "#6d3518")}
+    ${gradienteMetal("estudos", "#f7f8fa", "#c5ced6", "#6e7780")}
+    ${gradienteMetal("treino", "#e4c79a", "#a9783e", "#5a3b1c")}
     ${gradienteMetal("maestria", "#fff1c9", "#d4a24a", "#7a5418")}
     ${gradienteMetal("outro", "#efe4d4", "#b7a48c", "#5c5144")}`;
   grafo.appendChild(defs);

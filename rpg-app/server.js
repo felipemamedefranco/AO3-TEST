@@ -55,7 +55,7 @@ function sendJson(res, status, payload) {
 
 function safePublicMessage(error) {
   const text = String((error && error.message) || "Erro inesperado.");
-  if (/sb_secret_|rpgfelipe|Bearer /i.test(text)) {
+  if (/sb_secret_|rpgfelipe|RPGFELIPE|Bearer /i.test(text)) {
     return "Erro interno ao ler os dados.";
   }
   return text.slice(0, 280);
@@ -73,7 +73,7 @@ async function loadRpg() {
       httpStatus: 503,
       body: {
         status: "error",
-        message: "A credencial do servidor não está configurada. Defina a variável rpgfelipe no processo do servidor.",
+        message: "A credencial do servidor não está configurada. Defina RPGFELIPE ou rpgfelipe no processo do servidor.",
         projeto: projectUrl(),
         experiencias: [],
         contribuicoes: [],

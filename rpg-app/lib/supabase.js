@@ -10,7 +10,7 @@ function projectUrl() {
 }
 
 function serviceKey() {
-  return process.env.rpgfelipe || "";
+  return process.env.RPGFELIPE || process.env.rpgfelipe || "";
 }
 
 function headers(extra) {

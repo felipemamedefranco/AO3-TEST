@@ -117,7 +117,19 @@ h3 { margin: 0 0 8px; }
   overflow: auto;
 }
 
-#grafo { width: 100%; min-height: 460px; display: block; }
+#grafo {
+  width: auto;
+  max-width: none;
+  height: auto;
+  min-height: 0;
+  display: block;
+}
+.grafo-dica {
+  display: none;
+  margin: 8px 0 0;
+  color: var(--suave);
+  font-size: 13px;
+}
 
 .vazio {
   position: absolute;
@@ -142,9 +154,11 @@ h3 { margin: 0 0 8px; }
 .titulo-lista { margin: 18px 0 8px; }
 
 .tabela-wrap { overflow: auto; border: 1px solid var(--linha); border-radius: 12px; }
-table { width: 100%; border-collapse: collapse; }
-th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--linha); }
-td { overflow-wrap: anywhere; }
+table { width: 100%; min-width: 720px; border-collapse: collapse; }
+th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--linha); vertical-align: top; }
+td { overflow-wrap: break-word; word-break: normal; }
+td:nth-child(3), td:nth-child(4), td:nth-child(5),
+th:nth-child(3), th:nth-child(4), th:nth-child(5) { white-space: nowrap; }
 th { color: var(--ouro); font-weight: 600; background: var(--painel-2); }
 
 .busca { display: grid; gap: 6px; margin: 12px 0; color: var(--suave); }
@@ -188,4 +202,6 @@ input {
   .topo, .grade-grafo, .grade-itens { grid-template-columns: 1fr; display: grid; }
   .topo { align-items: start; }
   h1 { font-size: 30px; }
+  .grafo-dica { display: block; }
+  .grafo-caixa { max-height: 70vh; }
 }

@@ -90,6 +90,8 @@ function desenharGrafo() {
     grafoVazio.textContent = textoVazio("Nenhuma experiência para desenhar.");
     grafoVazio.classList.remove("oculto");
     grafo.setAttribute("viewBox", "0 0 800 460");
+    grafo.setAttribute("width", "800");
+    grafo.setAttribute("height", "460");
     return;
   }
   grafoVazio.classList.add("oculto");
@@ -112,7 +114,9 @@ function desenharGrafo() {
   const width = Math.max(760, padX * 2 + niveis.length * colW);
   const height = Math.max(460, padY * 2 + maxLinhas * rowH);
   grafo.setAttribute("viewBox", `0 0 ${width} ${height}`);
-  grafo.style.minHeight = `${height}px`;
+  grafo.setAttribute("width", String(width));
+  grafo.setAttribute("height", String(height));
+  grafo.style.minHeight = "0";
 
   const pos = new Map();
   niveis.forEach((nivel, coluna) => {

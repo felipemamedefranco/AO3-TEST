@@ -1,0 +1,14 @@
+{
+  "name": "rpg-felipe",
+  "version": "1.0.0",
+  "private": true,
+  "description": "App visual do sistema de progressão emergente. Lê o Supabase apenas no servidor.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test-model.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

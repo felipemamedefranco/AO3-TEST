@@ -6,10 +6,6 @@
   --texto: #f3eadc;
   --suave: #cbbba6;
   --ouro: #d4b483;
-  --combate: #d36b5a;
-  --estudos: #7ea0c9;
-  --treino: #7eae78;
-  --maestria: #d4b483;
   --outro: #b7a48c;
   --erro: #e7b2a8;
   --ok: #cfe3c8;
@@ -162,6 +158,7 @@ h3 { margin: 0 0 8px; }
   font-size: 13px;
 }
 .icone-experiencia { cursor: pointer; }
+.aura-campo { mix-blend-mode: screen; pointer-events: none; }
 
 .vazio {
   position: absolute;

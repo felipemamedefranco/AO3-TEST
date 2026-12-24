@@ -26,6 +26,10 @@ A URL do projeto é `https://npnzujabakfqtslzamds.supabase.co`. Ela pode ser tro
 
 O servidor prefere as views `v_relacoes_experiencia`, `v_materiais`, `v_itens` e `v_item_materiais`. Se uma view ainda não existir, lê a tabela correspondente: `experiencias`, `contribuicoes`, `materiais`, `itens` e `item_materiais`. Categorias, ferreiros e categorias de arma são usados para completar nomes quando a leitura vem das tabelas.
 
+No grafo, cada experiência é um desenho simples, colorido pelo tipo. Piromancia usa uma chama. Clique no desenho para ver o nome e o tipo. Os desenhos são propostas e podem ser trocados. Arraste a área do grafo para mover e use os botões ou a roda do mouse para aproximar e afastar.
+
+Cada leitura de `/api/rpg` consulta o Supabase de novo. O navegador atualiza ao abrir, ao voltar o foco para a página e a cada 15 segundos, então uma linha nova aparece sem mudar o código e sem novo deploy.
+
 Enquanto o schema público estiver vazio, a tela mostra carregamento e depois um aviso claro, com listas vazias. Erro de leitura ou de servidor também aparece na faixa de estado. Este app não cria tabelas.
 
 ## Segurança

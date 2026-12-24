@@ -5,6 +5,13 @@ const grafoVazio = document.getElementById("grafo-vazio");
 let dados = null;
 let experienciaAtiva = null;
 let itemAtivo = null;
+let carregando = false;
+let assinaturaAtual = "";
+let vistaPronta = false;
+let vistaManual = false;
+const vista = { x: 24, y: 24, escala: 1 };
+const arraste = { ativo: false, moveu: false, x: 0, y: 0, vistaX: 0, vistaY: 0, alvo: null };
+const INTERVALO_MS = 15000;
 
 const CORES = {
   combate: "#d36b5a",
@@ -104,12 +111,11 @@ function desenharGrafo() {
     grupos.get(nivel).push(exp);
   }
   const niveis = [...grupos.keys()].sort((a, b) => a - b);
-  const colW = 248;
-  const rowH = 86;
-  const padX = 28;
-  const padY = 28;
-  const nodeW = 196;
-  const nodeH = 58;
+  const colW = 92;
+  const rowH = 76;
+  const padX = 40;
+  const padY = 40;
+  const raio = 20;
   const maxLinhas = Math.max(...niveis.map((nivel) => grupos.get(nivel).length), 1);
   const width = Math.max(760, padX * 2 + niveis.length * colW);
   const height = Math.max(460, padY * 2 + maxLinhas * rowH);
@@ -117,14 +123,16 @@ function desenharGrafo() {
   grafo.setAttribute("width", String(width));
   grafo.setAttribute("height", String(height));
   grafo.style.minHeight = "0";
+  grafo.dataset.largura = String(width);
+  grafo.dataset.altura = String(height);
 
   const pos = new Map();
   niveis.forEach((nivel, coluna) => {
     const nos = grupos.get(nivel).slice().sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
     nos.forEach((exp, linha) => {
       pos.set(exp.id, {
-        x: padX + coluna * colW,
-        y: padY + linha * rowH,
+        x: padX + coluna * colW + raio,
+        y: padY + linha * rowH + raio,
       });
     });
   });
@@ -142,10 +150,10 @@ function desenharGrafo() {
     const b = pos.get(link.destinoId);
     if (!a || !b) continue;
     const path = document.createElementNS(ns, "path");
-    const x1 = a.x + nodeW;
-    const y1 = a.y + nodeH / 2;
-    const x2 = b.x;
-    const y2 = b.y + nodeH / 2;
+    const x1 = a.x + raio;
+    const y1 = a.y;
+    const x2 = b.x - raio;
+    const y2 = b.y;
     const mx = (x1 + x2) / 2;
     path.setAttribute("d", `M ${x1} ${y1} C ${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}`);
     path.setAttribute("fill", "none");
@@ -160,53 +168,173 @@ function desenharGrafo() {
     const p = pos.get(exp.id);
     if (!p) continue;
     const g = document.createElementNS(ns, "g");
+    g.setAttribute("class", "icone-experiencia");
+    g.setAttribute("data-id", exp.id);
     g.setAttribute("transform", `translate(${p.x}, ${p.y})`);
-    g.style.cursor = "pointer";
-    g.addEventListener("click", () => selecionarExperiencia(exp.id));
+    g.setAttribute("role", "button");
+    g.setAttribute("aria-label", `${exp.nome}, ${exp.categoria || "Sem tipo"}`);
 
-    const rect = document.createElementNS(ns, "rect");
-    rect.setAttribute("width", String(nodeW));
-    rect.setAttribute("height", String(nodeH));
-    rect.setAttribute("rx", "10");
-    rect.setAttribute("fill", experienciaAtiva === exp.id ? "#3a3024" : "#241e18");
-    rect.setAttribute("stroke", experienciaAtiva === exp.id ? "#d4b483" : corCategoria(exp.categoria));
-    rect.setAttribute("stroke-width", experienciaAtiva === exp.id ? "2.5" : "1.6");
-    g.appendChild(rect);
-
-    const nome = document.createElementNS(ns, "text");
-    const linhas = quebrarNome(exp.nome, 26);
-    nome.setAttribute("x", "10");
-    nome.setAttribute("y", linhas.length > 1 ? "18" : "24");
-    nome.setAttribute("fill", "#f3eadc");
-    nome.setAttribute("font-size", "12");
-    linhas.forEach((linha, index) => {
-      const tspan = document.createElementNS(ns, "tspan");
-      tspan.setAttribute("x", "10");
-      tspan.setAttribute("dy", index === 0 ? "0" : "14");
-      tspan.textContent = linha;
-      nome.appendChild(tspan);
-    });
-    g.appendChild(nome);
-
-    const cat = document.createElementNS(ns, "text");
-    cat.setAttribute("x", "10");
-    cat.setAttribute("y", linhas.length > 1 ? "50" : "42");
-    cat.setAttribute("fill", corCategoria(exp.categoria));
-    cat.setAttribute("font-size", "11");
-    cat.textContent = exp.categoria || "Sem categoria";
-    g.appendChild(cat);
-
+    desenharSimbolo(g, exp, ns, experienciaAtiva === exp.id);
     grafo.appendChild(g);
+  }
+
+  if (!vistaPronta) {
+    vistaInicial();
+    vistaPronta = true;
+  } else {
+    aplicarVista();
   }
 }
 
-function quebrarNome(valor, max) {
-  const s = String(valor || "");
-  if (s.length <= max) return [s];
-  const corte = s.lastIndexOf(" ", max);
-  if (corte < 8) return [s.slice(0, max - 1) + "…"];
-  const resto = s.slice(corte + 1);
-  return [s.slice(0, corte), resto.length > max ? resto.slice(0, max - 1) + "…" : resto];
+function svgEl(ns, nome, attrs) {
+  const el = document.createElementNS(ns, nome);
+  for (const [chave, valor] of Object.entries(attrs)) el.setAttribute(chave, valor);
+  return el;
+}
+
+function familiaIcone(exp) {
+  const textoNome = `${exp.codigo || ""} ${exp.nome || ""}`.toLowerCase();
+  if (textoNome.includes("flecha")) return "flecha";
+  if (textoNome.includes("fenix") || textoNome.includes("fênix")) return "fenix";
+  if (textoNome.includes("arco")) return "arco";
+  if (textoNome.includes("demon")) return "demonio";
+  if (textoNome.includes("besta")) return "besta";
+  if (textoNome.includes("piromanc") || textoNome.includes("fogo")) return "fogo";
+  if (textoNome.includes("invoca")) return "invocacao";
+  if (textoNome.includes("estudo")) return "livro";
+  if (textoNome.includes("trein")) return "treino";
+  if (textoNome.includes("combate")) return "lamina";
+  return "marca";
+}
+
+function desenharSimbolo(grupo, exp, ns, ativo) {
+  const cor = corCategoria(exp.categoria);
+  const familia = familiaIcone(exp);
+  grupo.setAttribute("data-icone", familia);
+
+  const fundo = svgEl(ns, "rect", {
+    x: "-20",
+    y: "-20",
+    width: "40",
+    height: "40",
+    rx: "8",
+    fill: "#1b1612",
+    stroke: ativo ? "#f3eadc" : cor,
+    "stroke-width": ativo ? "2.6" : "1.8",
+  });
+  grupo.appendChild(fundo);
+
+  const traco = { fill: "none", stroke: cor, "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" };
+  const cheio = { fill: cor, stroke: "none" };
+
+  if (familia === "fogo") {
+    grupo.appendChild(svgEl(ns, "path", {
+      ...cheio,
+      d: "M0 12 C-8 8 -9 1 -4 -4 C-3 1 0 -2 1 -10 C3 -4 8 -2 7 4 C6 9 3 12 0 12 Z",
+    }));
+    grupo.appendChild(svgEl(ns, "path", {
+      fill: "#1b1612",
+      d: "M0 8 C-3 6 -3 2 -1 0 C0 2 2 1 2 4 C2 6 1 8 0 8 Z",
+    }));
+  } else if (familia === "demonio") {
+    grupo.appendChild(svgEl(ns, "path", { ...cheio, d: "M-7 2 C-7 -4 -4 -7 0 -7 C4 -7 7 -4 7 2 C7 8 4 11 0 11 C-4 11 -7 8 -7 2 Z" }));
+    grupo.appendChild(svgEl(ns, "path", { ...traco, stroke: "#1b1612", "stroke-width": "1.6", d: "M-3 3 H-1 M1 3 H3" }));
+    grupo.appendChild(svgEl(ns, "path", { ...traco, d: "M-6 -5 L-11 -13 L-4 -8" }));
+    grupo.appendChild(svgEl(ns, "path", { ...traco, d: "M6 -5 L11 -13 L4 -8" }));
+  } else if (familia === "besta") {
+    grupo.appendChild(svgEl(ns, "path", { ...cheio, d: "M-8 1 C-8 -5 -4 -8 0 -8 C4 -8 8 -5 8 1 C8 8 4 12 0 12 C-4 12 -8 8 -8 1 Z" }));
+    grupo.appendChild(svgEl(ns, "path", { ...cheio, d: "M-8 -4 L-12 -12 L-4 -7 Z" }));
+    grupo.appendChild(svgEl(ns, "path", { ...cheio, d: "M8 -4 L12 -12 L4 -7 Z" }));
+    grupo.appendChild(svgEl(ns, "path", { fill: "#1b1612", d: "M-3 2 H-1.4 V3.6 H-3 Z M1.4 2 H3 V3.6 H1.4 Z" }));
+  } else if (familia === "fenix") {
+    grupo.appendChild(svgEl(ns, "path", { ...traco, "stroke-width": "2.2", d: "M0 2 C-4 -2 -10 -1 -13 4 C-8 2 -5 4 -2 6" }));
+    grupo.appendChild(svgEl(ns, "path", { ...traco, "stroke-width": "2.2", d: "M0 2 C4 -2 10 -1 13 4 C8 2 5 4 2 6" }));
+    grupo.appendChild(svgEl(ns, "path", { ...cheio, d: "M0 -11 L3 -4 L2 8 L0 11 L-2 8 L-3 -4 Z" }));
+    grupo.appendChild(svgEl(ns, "path", { ...traco, d: "M0 -11 L0 -14" }));
+  } else if (familia === "flecha") {
+    grupo.appendChild(svgEl(ns, "path", { ...traco, "stroke-width": "2.2", d: "M-10 10 L8 -8" }));
+    grupo.appendChild(svgEl(ns, "path", { ...cheio, d: "M4 -12 L13 -13 L12 -4 Z" }));
+    grupo.appendChild(svgEl(ns, "path", { ...traco, d: "M-10 10 L-13 7 M-10 10 L-7 13" }));
+  } else if (familia === "arco") {
+    grupo.appendChild(svgEl(ns, "path", { ...traco, d: "M-4 -12 C8 -8 8 8 -4 12" }));
+    grupo.appendChild(svgEl(ns, "path", { ...traco, d: "M-4 -12 L-4 12" }));
+    grupo.appendChild(svgEl(ns, "path", { ...traco, d: "M-4 0 L10 0" }));
+  } else if (familia === "invocacao") {
+    grupo.appendChild(svgEl(ns, "path", { ...traco, d: "M0 -11 L10 0 L0 11 L-10 0 Z" }));
+    grupo.appendChild(svgEl(ns, "path", { ...traco, d: "M0 -5 L0 5 M-5 0 L5 0" }));
+  } else if (familia === "livro") {
+    grupo.appendChild(svgEl(ns, "path", { ...traco, d: "M-11 -8 H-1 V9 H-11 Z" }));
+    grupo.appendChild(svgEl(ns, "path", { ...traco, d: "M1 -8 H11 V9 H1 Z" }));
+    grupo.appendChild(svgEl(ns, "path", { ...traco, d: "M0 -8 V9" }));
+  } else if (familia === "treino") {
+    grupo.appendChild(svgEl(ns, "path", { ...traco, d: "M-9 9 L-3 -9" }));
+    grupo.appendChild(svgEl(ns, "path", { ...traco, d: "M9 9 L3 -9" }));
+    grupo.appendChild(svgEl(ns, "path", { ...traco, d: "M-6 -2 H6" }));
+  } else if (familia === "lamina") {
+    grupo.appendChild(svgEl(ns, "path", { ...cheio, d: "M-2 -13 L2 -13 L3 4 L0 8 L-3 4 Z" }));
+    grupo.appendChild(svgEl(ns, "path", { ...traco, "stroke-width": "2.4", d: "M-8 5 H8" }));
+    grupo.appendChild(svgEl(ns, "path", { ...traco, "stroke-width": "2.4", d: "M0 5 V12" }));
+  } else {
+    grupo.appendChild(svgEl(ns, "path", { ...traco, d: "M0 -11 L3 -3 L11 0 L3 3 L0 11 L-3 3 L-11 0 L-3 -3 Z" }));
+  }
+}
+
+function aplicarVista() {
+  const palco = document.getElementById("grafo-palco");
+  palco.style.transform = `translate(${vista.x}px, ${vista.y}px) scale(${vista.escala})`;
+  const nivel = document.getElementById("zoom-nivel");
+  if (nivel) nivel.textContent = `${Math.round(vista.escala * 100)}%`;
+}
+
+function limitarEscala(valor) {
+  return Math.min(2.8, Math.max(0.35, valor));
+}
+
+function zoomNoPonto(fator, clienteX, clienteY) {
+  const caixa = document.getElementById("grafo-caixa");
+  const rect = caixa.getBoundingClientRect();
+  const px = clienteX - rect.left;
+  const py = clienteY - rect.top;
+  const proxima = limitarEscala(vista.escala * fator);
+  const mundoX = (px - vista.x) / vista.escala;
+  const mundoY = (py - vista.y) / vista.escala;
+  vista.escala = proxima;
+  vista.x = px - mundoX * vista.escala;
+  vista.y = py - mundoY * vista.escala;
+  aplicarVista();
+}
+
+function zoomCentro(fator) {
+  const caixa = document.getElementById("grafo-caixa");
+  const rect = caixa.getBoundingClientRect();
+  zoomNoPonto(fator, rect.left + rect.width / 2, rect.top + rect.height / 2);
+}
+
+function vistaInicial() {
+  vista.escala = 1;
+  vista.x = 28;
+  vista.y = 28;
+  aplicarVista();
+}
+
+function enquadrar() {
+  const caixa = document.getElementById("grafo-caixa");
+  const largura = Number(grafo.dataset.largura || 800);
+  const altura = Number(grafo.dataset.altura || 460);
+  const rect = caixa.getBoundingClientRect();
+  if (!rect.width || !rect.height) {
+    requestAnimationFrame(enquadrar);
+    return;
+  }
+  const escala = limitarEscala(Math.min((rect.width - 32) / largura, (rect.height - 32) / altura, 1.4));
+  vista.escala = escala;
+  vista.x = (rect.width - largura * escala) / 2;
+  vista.y = (rect.height - altura * escala) / 2;
+  aplicarVista();
+}
+
+function iconeDoEvento(alvo) {
+  return alvo && alvo.closest ? alvo.closest(".icone-experiencia") : null;
 }
 
 function selecionarExperiencia(id) {
@@ -218,9 +346,14 @@ function selecionarExperiencia(id) {
   const titulo = document.createElement("h3");
   titulo.textContent = exp.nome;
   detalhe.appendChild(titulo);
-  const meta = document.createElement("p");
-  meta.textContent = [exp.categoria || "Sem categoria", exp.descricao].filter(Boolean).join(" · ");
-  detalhe.appendChild(meta);
+  const tipo = document.createElement("p");
+  tipo.textContent = `Tipo: ${exp.categoria || "Sem tipo"}`;
+  detalhe.appendChild(tipo);
+  if (exp.descricao) {
+    const meta = document.createElement("p");
+    meta.textContent = exp.descricao;
+    detalhe.appendChild(meta);
+  }
 
   const entram = (dados.contribuicoes || []).filter((link) => link.destinoId === id);
   const saem = (dados.contribuicoes || []).filter((link) => link.origemId === id);
@@ -392,12 +525,36 @@ function renderTudo() {
   if (itemAtivo) selecionarItem(itemAtivo);
 }
 
-async function carregar() {
+function assinaturaDe(corpo) {
+  return JSON.stringify({
+    status: corpo.status,
+    contagens: corpo.contagens,
+    experiencias: (corpo.experiencias || []).map((item) => [item.id, item.nome, item.categoria]),
+    contribuicoes: (corpo.contribuicoes || []).map((item) => [item.id, item.origemId, item.destinoId, item.peso, item.escala, item.influencia]),
+    materiais: (corpo.materiais || []).map((item) => [item.id, item.nome]),
+    itens: (corpo.itens || []).map((item) => [item.id, item.nome]),
+    composicao: (corpo.item_materiais || []).map((item) => [item.itemId, item.materialId, item.quantidade]),
+  });
+}
+
+function horaLeitura(iso) {
+  if (!iso) return "";
+  const data = new Date(iso);
+  if (Number.isNaN(data.getTime())) return "";
+  return `Lido às ${data.toLocaleTimeString("pt-BR")}`;
+}
+
+async function carregar(opcoes) {
+  const silencioso = Boolean(opcoes && opcoes.silencioso);
+  if (carregando) return;
+  carregando = true;
   const botao = document.getElementById("atualizar");
-  botao.disabled = true;
-  setEstado("", "Carregando dados do servidor…");
-  grafoVazio.textContent = "Carregando experiências…";
-  grafoVazio.classList.remove("oculto");
+  if (!silencioso) {
+    botao.disabled = true;
+    setEstado("", "Carregando dados do servidor…");
+    grafoVazio.textContent = "Carregando experiências…";
+    grafoVazio.classList.remove("oculto");
+  }
   try {
     const resposta = await fetch("/api/rpg", { cache: "no-store" });
     const corpo = await resposta.json();
@@ -415,7 +572,10 @@ async function carregar() {
       renderTudo();
       return;
     }
+    const assinatura = assinaturaDe(corpo);
+    const mudou = assinatura !== assinaturaAtual;
     dados = corpo;
+    assinaturaAtual = assinatura;
     const tipo = corpo.status === "ok" ? "ok" : "aviso";
     const extras = [];
     if (corpo.contagens) {
@@ -427,29 +587,101 @@ async function carregar() {
       );
     }
     const aviso = (corpo.avisos || []).join(" ");
-    setEstado(tipo, [corpo.message, extras.join(" · "), aviso].filter(Boolean).join(" — "));
-    renderTudo();
+    setEstado(tipo, [corpo.message, extras.join(" · "), horaLeitura(corpo.lidoEm), aviso].filter(Boolean).join(" — "));
+    if (mudou || !silencioso) renderTudo();
   } catch (error) {
-    dados = {
-      status: "error",
-      experiencias: [],
-      contribuicoes: [],
-      materiais: [],
-      itens: [],
-      item_materiais: [],
-    };
-    setEstado("erro", "O servidor do app não respondeu. Confira se o processo está em execução.");
-    renderTudo();
+    if (!silencioso || !dados) {
+      dados = {
+        status: "error",
+        experiencias: [],
+        contribuicoes: [],
+        materiais: [],
+        itens: [],
+        item_materiais: [],
+      };
+      setEstado("erro", "O servidor do app não respondeu. Confira se o processo está em execução.");
+      renderTudo();
+    }
   } finally {
+    carregando = false;
     botao.disabled = false;
   }
 }
 
-document.getElementById("atualizar").addEventListener("click", carregar);
+function ligarGrafo() {
+  const caixa = document.getElementById("grafo-caixa");
+  caixa.addEventListener("pointerdown", (evento) => {
+    if (evento.button !== 0) return;
+    arraste.ativo = true;
+    arraste.moveu = false;
+    arraste.x = evento.clientX;
+    arraste.y = evento.clientY;
+    arraste.vistaX = vista.x;
+    arraste.vistaY = vista.y;
+    arraste.alvo = iconeDoEvento(evento.target);
+    caixa.classList.add("arrastando");
+    caixa.setPointerCapture(evento.pointerId);
+  });
+  caixa.addEventListener("pointermove", (evento) => {
+    if (!arraste.ativo) return;
+    const dx = evento.clientX - arraste.x;
+    const dy = evento.clientY - arraste.y;
+    if (Math.hypot(dx, dy) > 4) arraste.moveu = true;
+    if (arraste.moveu) vistaManual = true;
+    if (!arraste.moveu) return;
+    vista.x = arraste.vistaX + dx;
+    vista.y = arraste.vistaY + dy;
+    aplicarVista();
+  });
+  function terminar(evento) {
+    if (!arraste.ativo) return;
+    caixa.classList.remove("arrastando");
+    const icone = arraste.alvo;
+    const foiClique = !arraste.moveu && icone;
+    arraste.ativo = false;
+    arraste.alvo = null;
+    if (foiClique) selecionarExperiencia(icone.getAttribute("data-id"));
+    if (evento && caixa.hasPointerCapture && caixa.hasPointerCapture(evento.pointerId)) {
+      caixa.releasePointerCapture(evento.pointerId);
+    }
+  }
+  caixa.addEventListener("pointerup", terminar);
+  caixa.addEventListener("pointercancel", terminar);
+  caixa.addEventListener("wheel", (evento) => {
+    evento.preventDefault();
+    vistaManual = true;
+    zoomNoPonto(evento.deltaY < 0 ? 1.12 : 0.9, evento.clientX, evento.clientY);
+  }, { passive: false });
+  document.getElementById("zoom-mais").addEventListener("click", () => {
+    vistaManual = true;
+    zoomCentro(1.18);
+  });
+  document.getElementById("zoom-menos").addEventListener("click", () => {
+    vistaManual = true;
+    zoomCentro(0.84);
+  });
+  document.getElementById("zoom-reset").addEventListener("click", () => {
+    vistaManual = true;
+    enquadrar();
+  });
+  window.addEventListener("resize", () => {
+    if (!vistaPronta) return;
+    if (!vistaManual) vistaInicial();
+    else aplicarVista();
+  });
+}
+
+document.getElementById("atualizar").addEventListener("click", () => carregar());
 document.getElementById("filtro-materiais").addEventListener("input", () => dados && renderMateriais());
 document.getElementById("filtro-itens").addEventListener("input", () => dados && renderItens());
 for (const botao of document.querySelectorAll(".aba")) {
   botao.addEventListener("click", () => mostrarAba(botao.dataset.aba));
 }
+window.addEventListener("focus", () => carregar({ silencioso: true }));
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") carregar({ silencioso: true });
+});
+setInterval(() => carregar({ silencioso: true }), INTERVALO_MS);
 
+ligarGrafo();
 carregar();

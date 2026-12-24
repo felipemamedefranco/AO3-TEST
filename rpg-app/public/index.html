@@ -29,17 +29,33 @@
       <section id="painel-experiencias" class="painel">
         <div class="barra-secao">
           <h2>Relacionamento entre experiências</h2>
-          <p>Cada nó é uma experiência. As setas mostram de onde uma contribuição vem e para onde ela alimenta.</p>
+          <p>Cada desenho é uma experiência. A cor marca o tipo. As setas mostram de onde uma contribuição vem e para onde ela alimenta. Clique no desenho para ver o nome e o tipo.</p>
+        </div>
+        <div class="grafo-controles">
+          <button type="button" class="botao" id="zoom-menos">Afastar</button>
+          <button type="button" class="botao" id="zoom-mais">Aproximar</button>
+          <button type="button" class="botao" id="zoom-reset">Enquadrar</button>
+          <span id="zoom-nivel">100%</span>
+        </div>
+        <div class="legenda" aria-label="Tipos de experiência">
+          <span class="chip" style="border-color:#d36b5a">Combate</span>
+          <span class="chip" style="border-color:#7ea0c9">Estudos</span>
+          <span class="chip" style="border-color:#7eae78">Treinamentos</span>
+          <span class="chip" style="border-color:#d4b483">Maestrias</span>
         </div>
         <div class="grade-grafo">
-          <div class="grafo-caixa">
-            <svg id="grafo" role="img" aria-label="Grafo de contribuições entre experiências"></svg>
-            <p id="grafo-vazio" class="vazio oculto">Nenhuma experiência para desenhar.</p>
+          <div class="grafo-coluna">
+            <div class="grafo-caixa" id="grafo-caixa">
+              <div id="grafo-palco">
+                <svg id="grafo" role="img" aria-label="Grafo de contribuições entre experiências"></svg>
+              </div>
+              <p id="grafo-vazio" class="vazio oculto">Nenhuma experiência para desenhar.</p>
+            </div>
+            <p class="grafo-dica">Arraste para mover o grafo. Use Aproximar, Afastar ou a roda do mouse para o zoom.</p>
           </div>
-          <p class="grafo-dica">No celular, arraste o grafo para o lado para ler todos os nós.</p>
           <aside id="detalhe-experiencia" class="detalhe">
             <h3>Selecione uma experiência</h3>
-            <p>Clique em um nó para ver as contribuições que entram e saem dele.</p>
+            <p>Clique em um ícone para ver o nome e o tipo.</p>
           </aside>
         </div>
         <h3 class="titulo-lista">Lista de contribuições</h3>

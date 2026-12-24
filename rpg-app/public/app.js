@@ -81,7 +81,9 @@ function desenharGrafo() {
     <marker id="seta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M 0 0 L 10 5 L 0 10 z" fill="#d4b483"></path>
     </marker>
-    ${gradienteMetal("distintivo", "#f7fbff", "#c5d0da", "#6d7c88")}
+    ${gradienteMetal("combate", "#ffb08a", "#e06a3a", "#8a2e14")}
+    ${gradienteMetal("estudos", "#b7d4f5", "#3d7ec4", "#1c3f6e")}
+    ${gradienteMetal("treino", "#b7e0b0", "#3f9a4a", "#1d4d24")}
     <filter id="aura-suave" x="-80%" y="-80%" width="260%" height="260%">
       <feGaussianBlur stdDeviation="8"></feGaussianBlur>
     </filter>
@@ -846,20 +848,20 @@ function desenharAssunto(grupo, assunto, ns) {
 function desenharDistintivo(grupo, tipo, ns) {
   const badge = document.createElementNS(ns, "g");
   badge.setAttribute("transform", "translate(12, 12)");
-  badge.appendChild(svgEl(ns, "circle", { r: "8", fill: "url(#esfera-distintivo)", stroke: "url(#aro-distintivo)", "stroke-width": "1.3" }));
+  badge.appendChild(svgEl(ns, "circle", { r: "8", fill: `url(#esfera-${tipo})`, stroke: `url(#aro-${tipo})`, "stroke-width": "1.3" }));
   if (tipo === "combate") {
-    badge.appendChild(svgEl(ns, "path", { fill: "#f4f7fa", d: "M-4.6 2.4 L2.2 -4.4 L3.6 -3.2 L-3.2 3.6 Z" }));
-    badge.appendChild(svgEl(ns, "path", { fill: "#d5dee6", d: "M4.6 2.4 L-2.2 -4.4 L-3.6 -3.2 L3.2 3.6 Z" }));
-    badge.appendChild(svgEl(ns, "path", { fill: "none", stroke: "#eef3f7", "stroke-width": "1.2", "stroke-linecap": "round", d: "M-4.4 1.2 L-1.5 4.1 M1.5 4.1 L4.4 1.2" }));
-    badge.appendChild(svgEl(ns, "circle", { cx: "-3.6", cy: "3.5", r: "0.7", fill: "#f7fbff" }));
-    badge.appendChild(svgEl(ns, "circle", { cx: "3.6", cy: "3.5", r: "0.7", fill: "#f7fbff" }));
+    badge.appendChild(svgEl(ns, "path", { fill: "#fff4ec", d: "M-4.6 2.4 L2.2 -4.4 L3.6 -3.2 L-3.2 3.6 Z" }));
+    badge.appendChild(svgEl(ns, "path", { fill: "#ffe0d0", d: "M4.6 2.4 L-2.2 -4.4 L-3.6 -3.2 L3.2 3.6 Z" }));
+    badge.appendChild(svgEl(ns, "path", { fill: "none", stroke: "#fff8ee", "stroke-width": "1.2", "stroke-linecap": "round", d: "M-4.4 1.2 L-1.5 4.1 M1.5 4.1 L4.4 1.2" }));
+    badge.appendChild(svgEl(ns, "circle", { cx: "-3.6", cy: "3.5", r: "0.7", fill: "#fff8ee" }));
+    badge.appendChild(svgEl(ns, "circle", { cx: "3.6", cy: "3.5", r: "0.7", fill: "#fff8ee" }));
   } else if (tipo === "estudos") {
-    badge.appendChild(svgEl(ns, "path", { fill: "#e7eef4", d: "M-5 -2.6 C-3.2 -3.4 -1.4 -3.2 0 -2.2 C1.4 -3.2 3.2 -3.4 5 -2.6 V3.2 C3.2 2.4 1.4 2.6 0 3.4 C-1.4 2.6 -3.2 2.4 -5 3.2 Z" }));
-    badge.appendChild(svgEl(ns, "path", { fill: "none", stroke: "#6d7c88", "stroke-width": "1", d: "M0 -2.2 V3.4" }));
+    badge.appendChild(svgEl(ns, "path", { fill: "#f4f8ff", d: "M-5 -2.6 C-3.2 -3.4 -1.4 -3.2 0 -2.2 C1.4 -3.2 3.2 -3.4 5 -2.6 V3.2 C3.2 2.4 1.4 2.6 0 3.4 C-1.4 2.6 -3.2 2.4 -5 3.2 Z" }));
+    badge.appendChild(svgEl(ns, "path", { fill: "none", stroke: "#d6e6f7", "stroke-width": "1", d: "M0 -2.2 V3.4" }));
   } else if (tipo === "treino") {
-    badge.appendChild(svgEl(ns, "circle", { r: "4.2", fill: "none", stroke: "#f4f7fa", "stroke-width": "1.3" }));
-    badge.appendChild(svgEl(ns, "circle", { r: "2.2", fill: "none", stroke: "#d5dee6", "stroke-width": "1.2" }));
-    badge.appendChild(svgEl(ns, "circle", { r: "0.9", fill: "#f7fbff" }));
+    badge.appendChild(svgEl(ns, "circle", { r: "4.2", fill: "none", stroke: "#f3fff0", "stroke-width": "1.3" }));
+    badge.appendChild(svgEl(ns, "circle", { r: "2.2", fill: "none", stroke: "#d7efd2", "stroke-width": "1.2" }));
+    badge.appendChild(svgEl(ns, "circle", { r: "0.9", fill: "#f3fff0" }));
   }
   grupo.appendChild(badge);
 }

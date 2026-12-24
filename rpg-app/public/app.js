@@ -402,6 +402,28 @@ function assuntoIcone(exp) {
   if (textoNome.includes("piromant")) return "piromante";
   if (textoNome.includes("demon")) return "demonio";
   if (textoNome.includes("besta")) return "besta";
+  if (textoNome.includes("adaga")) return "adaga";
+  if (textoNome.includes("haste")) return "lanca";
+  if (textoNome.includes("duas maos") || textoNome.includes("duas_maos")) return "espada-duas";
+  if (textoNome.includes("uma mao") || textoNome.includes("uma_mao")) return "espada-uma";
+  if (textoNome.includes("criomante")) return "criomante";
+  if (textoNome.includes("criomanc")) return "gelo";
+  if (textoNome.includes("geomante")) return "geomante";
+  if (textoNome.includes("geomanc")) return "pico";
+  if (textoNome.includes("usuarios de feiticos de trovao") || textoNome.includes("usuarios_feiticos_trovao")) return "conjurador-trovao";
+  if (textoNome.includes("feiticos de trovao") || textoNome.includes("feiticos_trovao")) return "raio";
+  if (textoNome.includes("elementalismo")) return "elementalismo";
+  if (textoNome.includes("invocacao") && (textoNome.includes("elemental de fogo") || textoNome.includes("elemental_fogo"))) return "invocacao-elemental-fogo";
+  if (textoNome.includes("invocacao") && (textoNome.includes("elemental de agua") || textoNome.includes("elemental_agua"))) return "invocacao-elemental-agua";
+  if (textoNome.includes("invocacao") && (textoNome.includes("elemental de terra") || textoNome.includes("elemental_terra"))) return "invocacao-elemental-terra";
+  if (textoNome.includes("invocacao") && (textoNome.includes("elemental de ar") || textoNome.includes("elemental_ar"))) return "invocacao-elemental-ar";
+  if (textoNome.includes("invocacao") && (textoNome.includes("elemental de trovao") || textoNome.includes("elemental_trovao"))) return "invocacao-elemental-trovao";
+  if (textoNome.includes("invocacao") && textoNome.includes("elementa")) return "invocacao-elementais";
+  if (textoNome.includes("elementa") && textoNome.includes("fogo")) return "elemental-fogo";
+  if (textoNome.includes("elementa") && textoNome.includes("agua")) return "elemental-agua";
+  if (textoNome.includes("elementa") && textoNome.includes("terra")) return "elemental-terra";
+  if (textoNome.includes("elementa") && (textoNome.includes(" de ar") || textoNome.includes("_ar"))) return "elemental-ar";
+  if (textoNome.includes("elementa") && textoNome.includes("trovao")) return "elemental-trovao";
   if (textoNome.includes("piromanc") || textoNome.includes("fogo")) return "fogo";
   if (textoNome.includes("invoca")) return "invocacao";
   return "marca";
@@ -562,6 +584,86 @@ function desenharAssunto(grupo, assunto, ns) {
     grupo.appendChild(svgEl(ns, "path", { fill: "#efe6dc", d: "M-8 8 C-8 2 -6 0 -5 0 C-4 0 -2 2 -2 8 Z" }));
     grupo.appendChild(svgEl(ns, "path", { fill: "#3a3148", d: "M1 1 C3 -3 6 -4 8 -1 C6 0 8 2 9 3 C6 2 5 4 3 5 C2 3 1 3 1 1 Z" }));
     grupo.appendChild(svgEl(ns, "path", { fill: "#fff8ee", d: "M-5.4 3 L-4.8 5.4 L-4.2 3 Z" }));
+  } else if (assunto === "adaga") {
+    grupo.appendChild(svgEl(ns, "path", { fill: "#f0d7a4", d: "M-2 -8 L3 -8 L2 2 L-1 2 Z" }));
+    grupo.appendChild(svgEl(ns, "path", { fill: "#e7c27a", d: "M-4 2 H4 V4 H-4 Z" }));
+    grupo.appendChild(svgEl(ns, "path", { fill: "#fff8ee", d: "M-1 4 H2 V9 H-1 Z" }));
+  } else if (assunto === "lanca") {
+    grupo.appendChild(svgEl(ns, "path", { fill: "#f0d7a4", d: "M0 -11 L3 -5 H-3 Z" }));
+    grupo.appendChild(svgEl(ns, "path", { fill: "#e7c27a", d: "M-1 -5 H1 V10 H-1 Z" }));
+  } else if (assunto === "espada-uma") {
+    grupo.appendChild(svgEl(ns, "path", { fill: "#f0d7a4", d: "M-1.4 -9 L1.4 -9 L1.6 3 H-1.6 Z" }));
+    grupo.appendChild(svgEl(ns, "path", { fill: "#e7c27a", d: "M-4 3 H4 V5 H-4 Z" }));
+    grupo.appendChild(svgEl(ns, "path", { fill: "#fff8ee", d: "M-1 5 H1 V9 H-1 Z" }));
+  } else if (assunto === "espada-duas") {
+    grupo.appendChild(svgEl(ns, "path", { fill: "#f0d7a4", d: "M-1.6 -11 L1.6 -11 L1.8 1 H-1.8 Z" }));
+    grupo.appendChild(svgEl(ns, "path", { fill: "#e7c27a", d: "M-5 1 H5 V3.2 H-5 Z" }));
+    grupo.appendChild(svgEl(ns, "path", { fill: "#fff8ee", d: "M-1.1 3.2 H1.1 V11 H-1.1 Z" }));
+  } else if (assunto === "gelo") {
+    grupo.appendChild(svgEl(ns, "path", { fill: "#9ed7f2", d: "M0 -10 L7 -3 L4 9 L-4 9 L-7 -3 Z" }));
+    grupo.appendChild(svgEl(ns, "path", { fill: "#e8f7ff", d: "M0 -6 L3 -2 L0 4 L-3 -2 Z" }));
+    grupo.appendChild(svgEl(ns, "path", { fill: "none", stroke: "#d7f1ff", "stroke-width": "1", d: "M0 -10 V9 M-7 -3 H7" }));
+  } else if (assunto === "criomante") {
+    grupo.appendChild(svgEl(ns, "path", { fill: "#d5e4ef", d: "M-6 2 C-6 -3 -3 -6 0 -6 C3 -6 6 -3 6 2 C6 6 3 9 0 9 C-3 9 -6 6 -6 2 Z" }));
+    grupo.appendChild(svgEl(ns, "path", { fill: "#f4fbff", d: "M-8 1 C-7 -8 7 -8 8 1 L5 -1 C4 -5 -4 -5 -5 -1 Z" }));
+    grupo.appendChild(svgEl(ns, "path", { fill: "#9ed7f2", d: "M8 -2 L11 1 L8 4 L5 1 Z" }));
+    grupo.appendChild(svgEl(ns, "path", { fill: "#1b1612", d: "M-3 1 H-1.2 V2.6 H-3 Z M1.2 1 H3 V2.6 H1.2 Z" }));
+  } else if (assunto === "raio") {
+    grupo.appendChild(svgEl(ns, "path", { fill: "#ffe08a", d: "M2 -11 L-5 1 H0 L-2 11 L7 -2 H2 Z" }));
+  } else if (assunto === "conjurador-trovao") {
+    grupo.appendChild(svgEl(ns, "path", { fill: "#d5c7a4", d: "M-6 2 C-6 -3 -3 -6 0 -6 C3 -6 6 -3 6 2 C6 6 3 9 0 9 C-3 9 -6 6 -6 2 Z" }));
+    grupo.appendChild(svgEl(ns, "path", { fill: "#3d3424", d: "M-8 1 C-7 -8 7 -8 8 1 L5 -1 C4 -5 -4 -5 -5 -1 Z" }));
+    grupo.appendChild(svgEl(ns, "path", { fill: "#ffe08a", d: "M8 -4 L5 1 H8 L6 6 L11 0 H8 Z" }));
+    grupo.appendChild(svgEl(ns, "path", { fill: "#1b1612", d: "M-3 1 H-1.2 V2.6 H-3 Z M1.2 1 H3 V2.6 H1.2 Z" }));
+  } else if (assunto === "pico") {
+    grupo.appendChild(svgEl(ns, "path", { fill: "#8d8478", d: "M0 -10 L8 9 H-8 Z" }));
+    grupo.appendChild(svgEl(ns, "path", { fill: "#5c564e", d: "M0 -10 L3 9 H0 Z" }));
+    grupo.appendChild(svgEl(ns, "path", { fill: "none", stroke: "#3f3a34", "stroke-width": "1.2", d: "M-1 -2 L1 3" }));
+  } else if (assunto === "geomante") {
+    grupo.appendChild(svgEl(ns, "path", { fill: "#c4b49a", d: "M-6 2 C-6 -3 -3 -6 0 -6 C3 -6 6 -3 6 2 C6 6 3 9 0 9 C-3 9 -6 6 -6 2 Z" }));
+    grupo.appendChild(svgEl(ns, "path", { fill: "#6b5a45", d: "M-8 1 C-7 -8 7 -8 8 1 L5 -1 C4 -5 -4 -5 -5 -1 Z" }));
+    grupo.appendChild(svgEl(ns, "path", { fill: "#8d8478", d: "M7 1 L11 4 L8 7 L5 4 Z" }));
+    grupo.appendChild(svgEl(ns, "path", { fill: "#1b1612", d: "M-3 1 H-1.2 V2.6 H-3 Z M1.2 1 H3 V2.6 H1.2 Z" }));
+  } else if (assunto === "elementalismo") {
+    grupo.appendChild(svgEl(ns, "circle", { r: "8", fill: "none", stroke: "#d7c4ff", "stroke-width": "1.5" }));
+    grupo.appendChild(svgEl(ns, "path", { fill: "#ff7a2f", d: "M0 -7 L1.5 -4 H-1.5 Z" }));
+    grupo.appendChild(svgEl(ns, "path", { fill: "#6eb6e0", d: "M6 1 C7 2 7 3.5 6 4.2 C5 3.5 5 2 6 1 Z" }));
+    grupo.appendChild(svgEl(ns, "path", { fill: "#8d8478", d: "M0 6 L1.6 3.4 H-1.6 Z" }));
+    grupo.appendChild(svgEl(ns, "path", { fill: "none", stroke: "#eef6ff", "stroke-width": "1.2", d: "M-6 0 C-4 -1.5 -3 0.5 -5 1.5" }));
+  } else if (assunto === "elemental-fogo") {
+    grupo.appendChild(svgEl(ns, "path", { fill: "#ff7a2f", d: "M0 10 C-7 7 -8 0 -3 -4 C-2 0 0 -2 1 -10 C3 -3 8 -1 6 5 C5 8 2 10 0 10 Z" }));
+    grupo.appendChild(svgEl(ns, "circle", { cx: "-2", cy: "1", r: "1", fill: "#1b1612" }));
+    grupo.appendChild(svgEl(ns, "circle", { cx: "2", cy: "1", r: "1", fill: "#1b1612" }));
+  } else if (assunto === "elemental-agua") {
+    grupo.appendChild(svgEl(ns, "path", { fill: "#4ea4d4", d: "M0 -10 C4 -4 7 0 7 4 C7 8 4 10 0 10 C-4 10 -7 8 -7 4 C-7 0 -4 -4 0 -10 Z" }));
+    grupo.appendChild(svgEl(ns, "circle", { cx: "-2", cy: "2", r: "1", fill: "#10202a" }));
+    grupo.appendChild(svgEl(ns, "circle", { cx: "2", cy: "2", r: "1", fill: "#10202a" }));
+    grupo.appendChild(svgEl(ns, "path", { fill: "none", stroke: "#d7f1ff", "stroke-width": "1.3", d: "M-6 7 C-3 5 0 8 3 6" }));
+  } else if (assunto === "elemental-terra") {
+    grupo.appendChild(svgEl(ns, "path", { fill: "#8a7358", d: "M-8 8 C-8 1 -5 -6 0 -8 C5 -6 8 1 8 8 Z" }));
+    grupo.appendChild(svgEl(ns, "circle", { cx: "-2.2", cy: "1", r: "1.1", fill: "#1b1612" }));
+    grupo.appendChild(svgEl(ns, "circle", { cx: "2.2", cy: "1", r: "1.1", fill: "#1b1612" }));
+  } else if (assunto === "elemental-ar") {
+    grupo.appendChild(svgEl(ns, "path", { fill: "rgba(214, 230, 247, 0.9)", d: "M-6 6 C-8 0 -4 -8 1 -8 C7 -7 8 1 5 6 C2 8 -3 8 -6 6 Z" }));
+    grupo.appendChild(svgEl(ns, "circle", { cx: "-1.5", cy: "-1", r: "1", fill: "#1b2833" }));
+    grupo.appendChild(svgEl(ns, "circle", { cx: "2", cy: "-1", r: "1", fill: "#1b2833" }));
+  } else if (assunto === "elemental-trovao") {
+    grupo.appendChild(svgEl(ns, "path", { fill: "#ffe08a", d: "M2 -10 L-6 1 H-1 L-3 10 L7 -2 H2 Z" }));
+    grupo.appendChild(svgEl(ns, "circle", { cx: "-1", cy: "0", r: "0.9", fill: "#1b1612" }));
+    grupo.appendChild(svgEl(ns, "circle", { cx: "2", cy: "0", r: "0.9", fill: "#1b1612" }));
+  } else if (assunto === "invocacao-elementais") {
+    grupo.appendChild(svgEl(ns, "ellipse", { cx: "0", cy: "8", rx: "9", ry: "3.2", fill: "none", stroke: "#d7c4ff", "stroke-width": "1.5" }));
+    grupo.appendChild(svgEl(ns, "circle", { r: "5", fill: "#f0d7a4" }));
+    grupo.appendChild(svgEl(ns, "path", { fill: "#ff7a2f", d: "M0 -5 L1.4 -2 H-1.4 Z" }));
+    grupo.appendChild(svgEl(ns, "path", { fill: "#4ea4d4", d: "M4 1 C5 2 5 3.4 4 4 C3 3.4 3 2 4 1 Z" }));
+    grupo.appendChild(svgEl(ns, "path", { fill: "#8a7358", d: "M0 4.5 L1.5 2 H-1.5 Z" }));
+    grupo.appendChild(svgEl(ns, "path", { fill: "none", stroke: "#eef6ff", "stroke-width": "1.1", d: "M-4 0 C-2.5 -1 -2 1 -3.5 1.6" }));
+  } else if (assunto && assunto.startsWith("invocacao-elemental-")) {
+    grupo.appendChild(svgEl(ns, "ellipse", { cx: "0", cy: "8", rx: "9", ry: "3.2", fill: "none", stroke: "#d7c4ff", "stroke-width": "1.5" }));
+    const ser = document.createElementNS(ns, "g");
+    ser.setAttribute("transform", "translate(0,-2) scale(0.78)");
+    desenharAssunto(ser, assunto.replace("invocacao-", ""), ns);
+    grupo.appendChild(ser);
   } else {
     grupo.appendChild(svgEl(ns, "path", { fill: "#fff8ee", d: "M0 -9 L2.4 -2.4 L9 0 L2.4 2.4 L0 9 L-2.4 2.4 L-9 0 L-2.4 -2.4 Z" }));
   }

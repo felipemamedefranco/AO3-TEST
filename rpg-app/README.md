@@ -15,7 +15,7 @@ A chave do Supabase fica só no servidor. O navegador não recebe essa chave.
 
 ```bash
 cd rpg-app
-# A variável de ambiente rpgfelipe precisa estar definida no processo do servidor.
+# A variável RPGFELIPE, ou rpgfelipe nesta máquina, precisa estar definida no processo do servidor.
 # Não grave a chave em arquivo e não a coloque no código do navegador.
 npm start
 ```

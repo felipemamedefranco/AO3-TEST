@@ -108,13 +108,34 @@ h3 { margin: 0 0 8px; }
   gap: 16px;
 }
 
+.grafo-controles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin: 12px 0;
+}
+#zoom-nivel { color: var(--suave); font-size: 13px; }
+
 .grafo-caixa {
   position: relative;
-  min-height: 460px;
+  height: 520px;
+  min-height: 360px;
   background: #120f0c;
   border: 1px solid var(--linha);
   border-radius: 14px;
-  overflow: auto;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.grafo-caixa.arrastando { cursor: grabbing; }
+
+#grafo-palco {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
 }
 
 #grafo {
@@ -123,13 +144,15 @@ h3 { margin: 0 0 8px; }
   height: auto;
   min-height: 0;
   display: block;
+  overflow: visible;
 }
 .grafo-dica {
-  display: none;
+  display: block;
   margin: 8px 0 0;
   color: var(--suave);
   font-size: 13px;
 }
+.icone-experiencia { cursor: pointer; }
 
 .vazio {
   position: absolute;
@@ -202,6 +225,5 @@ input {
   .topo, .grade-grafo, .grade-itens { grid-template-columns: 1fr; display: grid; }
   .topo { align-items: start; }
   h1 { font-size: 30px; }
-  .grafo-dica { display: block; }
-  .grafo-caixa { max-height: 70vh; }
+  .grafo-caixa { height: 62vh; }
 }

@@ -216,6 +216,7 @@ async function loadRpg() {
         ])
       ),
       contagens: counts,
+      lidoEm: new Date().toISOString(),
       avisos,
       experiencias: stripBruto(experiencias),
       contribuicoes: stripBruto(contribuicoes),

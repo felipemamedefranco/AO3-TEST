@@ -359,6 +359,7 @@ function svgEl(ns, nome, attrs) {
 
 function assuntoIcone(exp) {
   const textoNome = `${exp.codigo || ""} ${exp.nome || ""}`.toLowerCase();
+  if ((exp.codigo || "").toLowerCase() === "piromancia_demoniaca" || (exp.nome || "").toLowerCase() === "piromancia demoníaca") return "fogo-verde";
   if (textoNome.includes("goblin")) return "goblin";
   if (textoNome.includes("barganha")) return "barganha";
   if (textoNome.includes("flecha")) return "flecha";
@@ -378,6 +379,10 @@ function desenharAssunto(grupo, assunto, ns) {
   if (assunto === "fogo") {
     grupo.appendChild(svgEl(ns, "path", { fill: "#ff7a2f", d: "M0 12 C-8 8 -9 1 -4 -3 C-3 2 -1 -1 0 -11 C2 -4 8 -2 7 5 C6 10 3 12 0 12 Z" }));
     grupo.appendChild(svgEl(ns, "path", { fill: "#ffe08a", d: "M0 8 C-3 6 -3 2 0 -1 C2 2 3 3 2 6 C2 8 1 8 0 8 Z" }));
+  } else if (assunto === "fogo-verde") {
+    grupo.appendChild(svgEl(ns, "path", { fill: "#1d4a32", d: "M0 12 C-8 8 -9 1 -4 -3 C-3 2 -1 -1 0 -11 C2 -4 8 -2 7 5 C6 10 3 12 0 12 Z" }));
+    grupo.appendChild(svgEl(ns, "path", { fill: "#3f8f58", d: "M0 10 C-5 7 -6 2 -2 -2 C-1 2 0 -1 1 -8 C3 -2 6 0 5 5 C4 8 2 10 0 10 Z" }));
+    grupo.appendChild(svgEl(ns, "path", { fill: "#163826", d: "M0 7 C-2.4 5.4 -2.4 2.4 0 0.2 C1.8 2.2 2.2 3.4 1.6 5.4 C1.2 6.6 0.6 7 0 7 Z" }));
   } else if (assunto === "piromante") {
     grupo.appendChild(svgEl(ns, "path", { fill: "#c46a45", d: "M-6 2 C-6 -3 -3 -6 0 -6 C3 -6 6 -3 6 2 C6 6 3 9 0 9 C-3 9 -6 6 -6 2 Z" }));
     grupo.appendChild(svgEl(ns, "path", { fill: "#3d2418", d: "M-8 1 C-7 -8 7 -8 8 1 L5 -1 C4 -5 -4 -5 -5 -1 Z" }));

@@ -61,6 +61,201 @@ function mostrarAba(nome) {
   if (nome === "experiencias") desenharGrafo();
 }
 
+function caminhoDaRota(pontos, raio) {
+  const inicio = pontoNaBorda(pontos[0], pontos[1], raio + 2);
+  const fim = pontoNaBorda(pontos[pontos.length - 1], pontos[pontos.length - 2], raio + 4);
+  const meio = pontos.slice(1, -1);
+  return [`M ${inicio.x} ${inicio.y}`, ...meio.map((ponto) => `L ${ponto.x} ${ponto.y}`), `L ${fim.x} ${fim.y}`].join(" ");
+}
+
+function posicionarArvore(experiencias, contribuicoes, raio) {
+  const ids = experiencias.map((exp) => exp.id);
+  const porId = new Map(experiencias.map((exp) => [exp.id, exp]));
+  const saidas = new Map(ids.map((id) => [id, []]));
+  const entradas = new Map(ids.map((id) => [id, []]));
+  const links = [];
+  for (const link of contribuicoes) {
+    if (!saidas.has(link.origemId) || !saidas.has(link.destinoId) || link.origemId === link.destinoId) continue;
+    saidas.get(link.origemId).push(link.destinoId);
+    entradas.get(link.destinoId).push(link.origemId);
+    links.push(link);
+  }
+  const pai = new Map(ids.map((id) => [id, id]));
+  const raiz = (id) => {
+    while (pai.get(id) !== id) {
+      pai.set(id, pai.get(pai.get(id)));
+      id = pai.get(id);
+    }
+    return id;
+  };
+  for (const link of links) pai.set(raiz(link.origemId), raiz(link.destinoId));
+  const grupos = new Map();
+  for (const id of ids) {
+    const chave = raiz(id);
+    if (!grupos.has(chave)) grupos.set(chave, []);
+    grupos.get(chave).push(id);
+  }
+  const colW = 156;
+  const rowH = 104;
+  const pad = 56;
+  const pos = new Map();
+  const rotas = [];
+  let baseY = pad + raio;
+  const ordenados = [...grupos.values()].sort((a, b) => b.length - a.length);
+  for (const membros of ordenados) {
+    const local = posicionarComponente(membros, links, porId, saidas, entradas, colW, rowH, pad, raio);
+    let altura = 0;
+    for (const [id, ponto] of local.pos) {
+      pos.set(id, { x: ponto.x, y: ponto.y + baseY - (pad + raio) });
+      altura = Math.max(altura, ponto.y);
+    }
+    for (const rota of local.rotas) {
+      rotas.push({
+        origemId: rota.origemId,
+        destinoId: rota.destinoId,
+        pontos: rota.pontos.map((ponto) => ({ x: ponto.x, y: ponto.y + baseY - (pad + raio) })),
+      });
+    }
+    baseY += altura - (pad + raio) + rowH + 28;
+  }
+  return { pos, rotas };
+}
+
+function posicionarComponente(membros, links, porId, saidas, entradas, colW, rowH, pad, raio) {
+  const conjunto = new Set(membros);
+  const camada = new Map(membros.map((id) => [id, 0]));
+  for (let passo = 0; passo < membros.length; passo += 1) {
+    let mudou = false;
+    for (const link of links) {
+      if (!conjunto.has(link.origemId) || !conjunto.has(link.destinoId)) continue;
+      const proxima = camada.get(link.origemId) + 1;
+      if (proxima > camada.get(link.destinoId)) {
+        camada.set(link.destinoId, proxima);
+        mudou = true;
+      }
+    }
+    if (!mudou) break;
+  }
+  const ramo = new Map();
+  for (const id of membros) {
+    const destinos = (saidas.get(id) || []).filter((destino) => conjunto.has(destino));
+    ramo.set(id, destinos.length === 1 ? destinos[0] : id);
+  }
+  for (let passo = 0; passo < membros.length; passo += 1) {
+    for (const id of membros) {
+      const chave = ramo.get(id);
+      if (chave !== id && ramo.get(chave) !== chave && (saidas.get(chave) || []).filter((destino) => conjunto.has(destino)).length === 1) {
+        ramo.set(id, ramo.get(chave));
+      }
+    }
+  }
+  const faixas = new Map();
+  for (const id of membros) {
+    const chave = ramo.get(id);
+    if (!faixas.has(chave)) faixas.set(chave, []);
+    faixas.get(chave).push(id);
+  }
+  const ordemFaixas = [...faixas.keys()].sort((a, b) => {
+    const media = (chave) => faixas.get(chave).reduce((soma, id) => soma + camada.get(id), 0) / faixas.get(chave).length;
+    return media(a) - media(b) || porId.get(a).nome.localeCompare(porId.get(b).nome, "pt-BR");
+  });
+  const y = new Map();
+  let cursor = pad + raio;
+  for (const chave of ordemFaixas) {
+    const idsFaixa = faixas.get(chave);
+    const porNivel = new Map();
+    for (const id of idsFaixa) {
+      const nivel = camada.get(id);
+      if (!porNivel.has(nivel)) porNivel.set(nivel, []);
+      porNivel.get(nivel).push(id);
+    }
+    let altura = 1;
+    for (const idsNivel of porNivel.values()) {
+      idsNivel.sort((a, b) => porId.get(a).nome.localeCompare(porId.get(b).nome, "pt-BR"));
+      altura = Math.max(altura, idsNivel.length);
+    }
+    for (const idsNivel of porNivel.values()) {
+      const desloca = ((altura - idsNivel.length) * rowH) / 2;
+      idsNivel.forEach((id, index) => y.set(id, cursor + desloca + index * rowH));
+    }
+    cursor += altura * rowH + 36;
+  }
+  let menor = Infinity;
+  for (const valor of y.values()) menor = Math.min(menor, valor);
+  const pos = new Map();
+  for (const id of membros) {
+    pos.set(id, {
+      x: pad + camada.get(id) * colW + raio,
+      y: y.get(id) - menor + pad + raio,
+    });
+  }
+  const rotas = [];
+  for (const link of links) {
+    if (!conjunto.has(link.origemId) || !conjunto.has(link.destinoId)) continue;
+    rotas.push({
+      origemId: link.origemId,
+      destinoId: link.destinoId,
+      pontos: rotear(pos.get(link.origemId), pos.get(link.destinoId), pos, colW, raio),
+    });
+  }
+  return { pos, rotas };
+}
+
+function segmentoLivre(a, b, pos, raio, ignorar) {
+  for (const ponto of pos.values()) {
+    if (ignorar.some((outro) => outro.x === ponto.x && outro.y === ponto.y)) continue;
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const len2 = dx * dx + dy * dy || 1;
+    let t = ((ponto.x - a.x) * dx + (ponto.y - a.y) * dy) / len2;
+    t = Math.max(0, Math.min(1, t));
+    const dist = Math.hypot(ponto.x - (a.x + t * dx), ponto.y - (a.y + t * dy));
+    if (dist < raio + 10) return false;
+  }
+  return true;
+}
+
+function rotear(origem, destino, pos, colW, raio) {
+  if (segmentoLivre(origem, destino, pos, raio, [origem, destino])) return [origem, destino];
+  const saidaX = origem.x + colW / 2;
+  const entradaX = destino.x - colW / 2;
+  const ys = [...pos.values()].map((ponto) => ponto.y);
+  const faixas = [];
+  for (const y of ys) {
+    faixas.push(y - (raio + 28), y + (raio + 28));
+  }
+  const ordenados = [...new Set(ys)].sort((a, b) => a - b);
+  for (let i = 0; i < ordenados.length - 1; i += 1) {
+    if (ordenados[i + 1] - ordenados[i] >= (raio + 28) * 2) faixas.push((ordenados[i] + ordenados[i + 1]) / 2);
+  }
+  faixas.push(Math.min(...ys) - (raio + 28), Math.max(...ys) + (raio + 28));
+  faixas.sort((a, b) => Math.abs(a - (origem.y + destino.y) / 2) - Math.abs(b - (origem.y + destino.y) / 2));
+  for (const faixa of faixas) {
+    const pontos = [
+      origem,
+      { x: saidaX, y: origem.y },
+      { x: saidaX, y: faixa },
+      { x: entradaX, y: faixa },
+      { x: entradaX, y: destino.y },
+      destino,
+    ];
+    let livre = true;
+    for (let i = 0; i < pontos.length - 1; i += 1) {
+      if (!segmentoLivre(pontos[i], pontos[i + 1], pos, raio, [origem, destino])) {
+        livre = false;
+        break;
+      }
+    }
+    if (livre) return pontos;
+  }
+  return [origem, { x: saidaX, y: origem.y }, { x: saidaX, y: destino.y }, destino];
+}
+
+function nomeNo(id, porId) {
+  const exp = porId.get(id);
+  return exp ? exp.nome : id;
+}
+
 function camadas(experiencias, contribuicoes) {
   const ids = experiencias.map((item) => item.id);
   const saidas = new Map(ids.map((id) => [id, []]));
@@ -104,7 +299,8 @@ function desenharGrafo() {
   grafoVazio.classList.add("oculto");
 
   const raio = 24;
-  const pos = posicionarPerto(experiencias, contribuicoes, raio);
+  const arvore = posicionarArvore(experiencias, contribuicoes, raio);
+  const pos = arvore.pos;
   let maxX = 0;
   let maxY = 0;
   for (const ponto of pos.values()) {
@@ -134,15 +330,10 @@ function desenharGrafo() {
   grafo.appendChild(defs);
 
   for (const link of contribuicoes) {
-    const a = pos.get(link.origemId);
-    const b = pos.get(link.destinoId);
-    if (!a || !b) continue;
+    const rota = arvore.rotas.find((item) => item.origemId === link.origemId && item.destinoId === link.destinoId);
+    if (!rota || rota.pontos.length < 2) continue;
     const path = document.createElementNS(ns, "path");
-    const inicio = pontoNaBorda(a, b, raio + 2);
-    const fim = pontoNaBorda(b, a, raio + 4);
-    const mx = (inicio.x + fim.x) / 2;
-    const my = (inicio.y + fim.y) / 2;
-    path.setAttribute("d", `M ${inicio.x} ${inicio.y} Q ${mx} ${my}, ${fim.x} ${fim.y}`);
+    path.setAttribute("d", caminhoDaRota(rota.pontos, raio));
     path.setAttribute("fill", "none");
     path.setAttribute("stroke", experienciaAtiva && (link.origemId === experienciaAtiva || link.destinoId === experienciaAtiva) ? "#f0d7a4" : "#6d5b45");
     path.setAttribute("stroke-width", experienciaAtiva && (link.origemId === experienciaAtiva || link.destinoId === experienciaAtiva) ? "2.4" : "1.4");

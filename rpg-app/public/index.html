@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sistema de Progressão — RPG</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' rx='3' fill='%2316130f'/><circle cx='8' cy='8' r='3' fill='%23d4b483'/></svg>" />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header class="topo">
+      <div>
+        <p class="marca">Progressão emergente</p>
+        <h1>Rede do RPG</h1>
+        <p class="subtitulo">Experiências, contribuições, materiais e a composição de cada item.</p>
+      </div>
+      <button type="button" id="atualizar" class="botao">Atualizar dados</button>
+    </header>
+
+    <div id="estado" class="estado" role="status">Carregando dados do servidor…</div>
+
+    <nav class="abas" aria-label="Seções">
+      <button type="button" class="aba ativa" data-aba="experiencias">Experiências</button>
+      <button type="button" class="aba" data-aba="materiais">Materiais</button>
+      <button type="button" class="aba" data-aba="itens">Itens</button>
+    </nav>
+
+    <main>
+      <section id="painel-experiencias" class="painel">
+        <div class="barra-secao">
+          <h2>Relacionamento entre experiências</h2>
+          <p>Cada nó é uma experiência. As setas mostram de onde uma contribuição vem e para onde ela alimenta.</p>
+        </div>
+        <div class="grade-grafo">
+          <div class="grafo-caixa">
+            <svg id="grafo" role="img" aria-label="Grafo de contribuições entre experiências"></svg>
+            <p id="grafo-vazio" class="vazio oculto">Nenhuma experiência para desenhar.</p>
+          </div>
+          <aside id="detalhe-experiencia" class="detalhe">
+            <h3>Selecione uma experiência</h3>
+            <p>Clique em um nó para ver as contribuições que entram e saem dele.</p>
+          </aside>
+        </div>
+        <h3 class="titulo-lista">Lista de contribuições</h3>
+        <p id="contribuicoes-vazio" class="meta oculto"></p>
+        <div class="tabela-wrap" id="contribuicoes-tabela">
+          <table>
+            <thead>
+              <tr>
+                <th>Origem</th>
+                <th>Destino</th>
+                <th>Peso</th>
+                <th>Escala</th>
+                <th>Influência</th>
+              </tr>
+            </thead>
+            <tbody id="lista-contribuicoes"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="painel-materiais" class="painel oculto">
+        <div class="barra-secao">
+          <h2>Materiais</h2>
+          <p id="contagem-materiais">Lista dos materiais cadastrados.</p>
+        </div>
+        <label class="busca">
+          Filtrar materiais
+          <input id="filtro-materiais" type="search" placeholder="Nome ou categoria" />
+        </label>
+        <div id="lista-materiais" class="cartoes"></div>
+      </section>
+
+      <section id="painel-itens" class="painel oculto">
+        <div class="barra-secao">
+          <h2>Itens e seus materiais</h2>
+          <p>Escolha um item para ver os materiais que o compõem.</p>
+        </div>
+        <div class="grade-itens">
+          <div>
+            <label class="busca">
+              Filtrar itens
+              <input id="filtro-itens" type="search" placeholder="Nome, tipo ou ferreiro" />
+            </label>
+            <div id="lista-itens" class="cartoes"></div>
+          </div>
+          <aside id="detalhe-item" class="detalhe">
+            <h3>Selecione um item</h3>
+            <p>Os materiais da composição aparecem aqui.</p>
+          </aside>
+        </div>
+      </section>
+    </main>
+
+    <script src="/app.js"></script>
+  </body>
+</html>
